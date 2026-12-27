@@ -5,10 +5,29 @@ namespace WinPulse.Services;
 
 public static class Loc
 {
-    private static readonly string PrefPath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "WinPulse",
-        "lang.txt");
+    private static readonly string PrefPath = ResolvePrefPath();
+
+    private static string ResolvePrefPath()
+    {
+        try
+        {
+            var exe = Net48Compat.GetCurrentExecutablePath();
+            var exeName = Path.GetFileName(exe);
+            var exeDir = Path.GetDirectoryName(exe);
+            if (!string.IsNullOrWhiteSpace(exeName) &&
+                exeName.Contains("Portable", StringComparison.OrdinalIgnoreCase) &&
+                !string.IsNullOrWhiteSpace(exeDir))
+            {
+                return Path.Combine(exeDir!, "WinPulse.lang");
+            }
+        }
+        catch { }
+
+        return Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "WinPulse",
+            "lang.txt");
+    }
 
     public static string CurrentLang { get; private set; } = DetectInitialLanguage();
 

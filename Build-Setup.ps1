@@ -27,10 +27,14 @@ if ($LASTEXITCODE -ne 0) { throw "WinPulseSetup build failed." }
 
 $distDir = "$root\dist"
 New-Item -ItemType Directory -Force -Path $distDir | Out-Null
-Get-ChildItem "$distDir\WinPulse-Setup-*.exe" -ErrorAction SilentlyContinue | Remove-Item -Force
-$outExe = "$distDir\WinPulse-Setup-1.3.1.exe"
-Copy-Item "$setupOut\WinPulseSetup.exe" $outExe -Force
+Get-ChildItem "$distDir\WinPulse-*.exe" -ErrorAction SilentlyContinue | Remove-Item -Force
+$outSetup = "$distDir\WinPulse-Setup-1.3.1.exe"
+$outPortable = "$distDir\WinPulse-Portable-1.3.1.exe"
+Copy-Item "$setupOut\WinPulseSetup.exe" $outSetup -Force
+Copy-Item "$stageApp\WinPulse.exe" $outPortable -Force
 
-$fi = Get-Item $outExe
-Write-Host "`nDONE! Pure standalone single-EXE installer created (no IExpress, no .NET 10 needed!):" -ForegroundColor Green
-Write-Host "  $($fi.FullName) ($([math]::Round($fi.Length/1KB, 1)) KB)" -ForegroundColor White
+$fiSetup = Get-Item $outSetup
+$fiPort  = Get-Item $outPortable
+Write-Host "`nDONE! Standalone single-EXE binaries created (zero extra runtime needed!):" -ForegroundColor Green
+Write-Host "  Setup:    $($fiSetup.FullName) ($([math]::Round($fiSetup.Length/1KB, 1)) KB)" -ForegroundColor White
+Write-Host "  Portable: $($fiPort.FullName) ($([math]::Round($fiPort.Length/1KB, 1)) KB)" -ForegroundColor White
