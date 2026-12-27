@@ -1,0 +1,22 @@
+# Build outputs
+bin/
+obj/
+publish/
+dist/
+
+# Setup staging & generated payloads
+Setup/bin/
+Setup/obj/
+Setup/publish/
+Setup/stage-app/
+Setup/payload.zip
+Setup/*.sed
+
+# Visual Studio / IDE files
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.pdb
+*.log
