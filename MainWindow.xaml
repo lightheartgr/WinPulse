@@ -306,8 +306,43 @@
             <!-- TAB 3: DIAGNOSTICS & FIXES -->
             <TabItem x:Name="TabDiagnostics" Header="🛠 Fixes">
                 <Border Background="#111827" BorderBrush="#334155" BorderThickness="1" CornerRadius="0,10,10,10" Padding="14">
-                    <ListBox x:Name="DiagnosticsList" Background="Transparent" BorderThickness="0"
-                             ScrollViewer.HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <!-- Compact On-Demand Maintenance Tools Bar -->
+                        <Border Grid.Row="0" Background="#0F172A" BorderBrush="#334155" BorderThickness="1" CornerRadius="8" Padding="10,7" Margin="0,0,0,10">
+                            <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock x:Name="LblQuickTools" Text="Quick Tools:" FontSize="12" FontWeight="SemiBold"
+                                           Foreground="#94A3B8" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                <Button x:Name="BtnToolSources" Content="↻ WinGet Sources" Style="{StaticResource SmallActionButton}"
+                                        Margin="0,0,6,0" Click="BtnQuickTool_Click" Tag="Sources"/>
+                                <Button x:Name="BtnToolDns" Content="🌐 Flush DNS" Style="{StaticResource SmallActionButton}"
+                                        Margin="0,0,6,0" Click="BtnQuickTool_Click" Tag="Dns"/>
+                                <Button x:Name="BtnToolGameMode" Content="🎮 Game Mode" Style="{StaticResource SmallActionButton}"
+                                        Margin="0,0,6,0" Click="BtnQuickTool_Click" Tag="GameMode"/>
+                                <Button x:Name="BtnToolSfc" Content="🛡 SFC /scannow" Style="{StaticResource SmallActionButton}"
+                                        Margin="0,0,6,0" Click="BtnQuickTool_Click" Tag="Sfc"/>
+                                <Button x:Name="BtnToolDism" Content="🔧 DISM Repair" Style="{StaticResource SmallActionButton}"
+                                        Click="BtnQuickTool_Click" Tag="Dism"/>
+                            </WrapPanel>
+                        </Border>
+
+                        <!-- Healthy Empty State -->
+                        <Border x:Name="DiagnosticsEmptyBanner" Grid.Row="1" Visibility="Collapsed"
+                                Background="#064E3B" BorderBrush="#10B981" BorderThickness="1" CornerRadius="10"
+                                Padding="20" VerticalAlignment="Top">
+                            <StackPanel>
+                                <TextBlock x:Name="TxtNoIssuesTitle" Text="✓ No issues detected!" FontSize="15" FontWeight="Bold" Foreground="#ECFDF5"/>
+                                <TextBlock x:Name="TxtNoIssuesSub" Text="Your system, package managers, and startup configuration look healthy."
+                                           FontSize="12.5" Foreground="#A7F3D0" Margin="0,4,0,0"/>
+                            </StackPanel>
+                        </Border>
+
+                        <ListBox x:Name="DiagnosticsList" Grid.Row="1" Background="Transparent" BorderThickness="0"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch">
                         <ListBox.ItemContainerStyle>
                             <Style TargetType="ListBoxItem">
                                 <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
@@ -358,6 +393,7 @@
                             </DataTemplate>
                         </ListBox.ItemTemplate>
                     </ListBox>
+                    </Grid>
                 </Border>
             </TabItem>
 

@@ -70,6 +70,18 @@ public partial class MainWindow : Window
         BtnExportApps.Content = Loc.T("💾 Backup λίστας", "💾 Backup Apps");
         BtnImportApps.Content = Loc.T("📥 Επαναφορά", "📥 Restore");
 
+        // Tab 3: Quick Tools & Empty State
+        LblQuickTools.Text = Loc.T("Εργαλεία Συντήρησης:", "Quick Tools:");
+        BtnToolSources.Content = Loc.T("↻ Ανανέωση WinGet", "↻ Update WinGet");
+        BtnToolDns.Content = "🌐 Flush DNS";
+        BtnToolGameMode.Content = "🎮 Game Mode";
+        BtnToolSfc.Content = "🛡 SFC /scannow";
+        BtnToolDism.Content = Loc.T("🔧 DISM Επιδιόρθωση", "🔧 DISM Repair");
+        TxtNoIssuesTitle.Text = Loc.T("✓ Δεν εντοπίστηκαν προβλήματα!", "✓ No issues detected!");
+        TxtNoIssuesSub.Text = Loc.T(
+            "Το σύστημα, οι package managers και οι βασικές ρυθμίσεις είναι σε καλή κατάσταση.",
+            "Your system, package managers, and configuration look healthy.");
+
         // Tab 4: Cleanup
         BtnSelectSafeCleanup.Content = Loc.T("Επιλογή Ασφαλών", "Select Safe");
         BtnRunCleanup.Content = Loc.T("🧹 Καθαρισμός Επιλεγμένων", "🧹 Clean Selected");
@@ -122,11 +134,20 @@ public partial class MainWindow : Window
             $"{_allInstalled.Count - unmanaged} με Manager • {unmanaged} χωρίς",
             $"{_allInstalled.Count - unmanaged} managed • {unmanaged} unmanaged");
 
-        int issueCount = _allDiagnostics.Count(d => d.Severity != DiagnosticSeverity.Info);
-        KpiDiagnostics.Text = issueCount.ToString();
-        KpiDiagnosticsSub.Text = Loc.T(
-            $"{_allDiagnostics.Count} συνολικές προτάσεις",
-            $"{_allDiagnostics.Count} total suggestions");
+        int totalDiag = _allDiagnostics.Count;
+        int urgentDiag = _allDiagnostics.Count(d => d.Severity != DiagnosticSeverity.Info);
+        KpiDiagnostics.Text = totalDiag.ToString();
+        KpiDiagnosticsSub.Text = totalDiag == 0
+            ? Loc.T("Όλα υγιή ✓", "All healthy ✓")
+            : Loc.T(
+                urgentDiag > 0 ? $"{urgentDiag} απαιτούν προσοχή" : "Μικρές προτάσεις",
+                urgentDiag > 0 ? $"{urgentDiag} need attention" : "Minor suggestions");
+
+        if (DiagnosticsEmptyBanner is not null)
+        {
+            DiagnosticsEmptyBanner.Visibility = totalDiag == 0 ? Visibility.Visible : Visibility.Collapsed;
+            DiagnosticsList.Visibility = totalDiag == 0 ? Visibility.Collapsed : Visibility.Visible;
+        }
 
         long totalCleanBytes = _allCleanup.Sum(c => c.SizeBytes);
         KpiCleanup.Text = CleanupItem.FormatBytes(totalCleanBytes);
@@ -487,6 +508,35 @@ public partial class MainWindow : Window
         SetBusy(true, $"{Loc.T("Εκτέλεση διόρθωσης", "Running fix")}: {diag.Title}...");
         await UpdaterService.ExecuteDiagnosticFixAsync(diag, AppendLog);
         SetBusy(false, $"{Loc.T("Ολοκληρώθηκε η ενέργεια", "Action completed")}: {diag.Title}");
+    }
+
+    private async void BtnQuickTool_Click(object sender, RoutedEventArgs e)
+    {
+        if (_isBusy || sender is not System.Windows.Controls.Button { Tag: string tag }) return;
+
+        var diag = tag switch
+        {
+            "Sources" => new DiagnosticItem { Title = Loc.T("Ανανέωση καταλόγου WinGet", "Update WinGet Sources"), FixKind = DiagnosticFixKind.WinGetSourceUpdate },
+            "Dns" => new DiagnosticItem { Title = "Flush DNS (ipconfig /flushdns)", FixKind = DiagnosticFixKind.FlushDnsCache },
+            "GameMode" => new DiagnosticItem { Title = "Windows Game Mode", FixKind = DiagnosticFixKind.OpenGamingSettings },
+            "Sfc" => new DiagnosticItem { Title = "SFC /scannow (Admin)", FixKind = DiagnosticFixKind.RunSfcScan },
+            "Dism" => new DiagnosticItem { Title = "DISM /RestoreHealth (Admin)", FixKind = DiagnosticFixKind.RunDismRestore },
+            _ => null
+        };
+        if (diag is null) return;
+
+        if (tag is "Sfc" or "Dism")
+        {
+            var confirm = System.Windows.MessageBox.Show(
+                Loc.T($"Να εκτελεστεί το {diag.Title} με δικαιώματα Administrator;", $"Run {diag.Title} as Administrator?"),
+                "WinPulse", MessageBoxButton.YesNo, MessageBoxImage.Question);
+            if (confirm != MessageBoxResult.Yes) return;
+        }
+
+        LogDrawer.Visibility = Visibility.Visible;
+        SetBusy(true, $"{Loc.T("Εκτέλεση", "Running")}: {diag.Title}...");
+        await UpdaterService.ExecuteDiagnosticFixAsync(diag, AppendLog);
+        SetBusy(false, $"{diag.Title}: {diag.Status}");
     }
 
     private void CleanupSelectionChanged(object sender, RoutedEventArgs e) => UpdateCleanupSelectedLabel();

@@ -28,7 +28,7 @@ Built on native **WPF (.NET Framework 4.8)** — **zero Electron, zero WebView b
 
 Download the standalone single-file installer (~145 KB, no extra files required) from the **[Releases](../../releases)** page:
 
-* `WinPulse-Setup-1.3.0.exe`
+* `WinPulse-Setup-1.3.1.exe`
 
 ---
 

@@ -14,7 +14,7 @@
     <Prefer32Bit>false</Prefer32Bit>
     <AssemblyName>WinPulse</AssemblyName>
     <RootNamespace>WinPulse</RootNamespace>
-    <Version>1.3.0</Version>
+    <Version>1.3.1</Version>
     <Product>WinPulse</Product>
     <Description>Lightweight Windows Software Updater, Diagnostics Advisor &amp; Safe Cleaner</Description>
     <ApplicationIcon>Assets\WinPulse.ico</ApplicationIcon>

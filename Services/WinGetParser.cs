@@ -264,7 +264,7 @@ public static class WinGetParser
         {
             var line = lines[i].Trim();
             if (string.IsNullOrWhiteSpace(line)) continue;
-            var first = MultiSpaceRegex.Split(line).FirstOrDefault()?.Trim();
+            var first = line.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()?.Trim();
             if (!string.IsNullOrWhiteSpace(first)) names.Add(first);
         }
 

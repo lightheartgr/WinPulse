@@ -1,4 +1,5 @@
 using System.IO;
+using Microsoft.Win32;
 using WinPulse.Models;
 
 namespace WinPulse.Services;
@@ -17,7 +18,23 @@ public static class DiagnosticsService
     {
         var items = new List<DiagnosticItem>();
 
-        // 0. Check if Microsoft Store or core Gaming Runtimes are missing
+        // 1. Missing Microsoft Store or WinGet (e.g. Windows IoT LTSC)
+        if (!availableManagers.GetValueOrDefault("WinGet"))
+        {
+            items.Add(new DiagnosticItem
+            {
+                Title = Loc.T("Δεν βρέθηκε το WinGet στο σύστημα", "WinGet is not installed on this system"),
+                Description = Loc.T(
+                    "Χωρίς το WinGet δεν μπορούν να ελεγχθούν/εγκατασταθούν αυτόματα πακέτα και αναβαθμίσεις.",
+                    "Without WinGet, automatic package installation and upgrades are unavailable."),
+                Recommendation = Loc.T(
+                    "Άνοιξε την καρτέλα «🎮 Πακέτα & Store» και εγκατάστησε το «WinGet / App Installer» με 1 κλικ.",
+                    "Open the '🎮 Essentials & Store' tab and install 'WinGet / App Installer' in 1 click."),
+                Severity = DiagnosticSeverity.Critical,
+                FixKind = DiagnosticFixKind.None
+            });
+        }
+
         if (essentials is not null)
         {
             var store = essentials.FirstOrDefault(e => e.Id == "Microsoft.WindowsStore");
@@ -27,8 +44,8 @@ public static class DiagnosticsService
                 {
                     Title = Loc.T("Δεν βρέθηκε το Microsoft Store στο σύστημα", "Microsoft Store not found on this system"),
                     Description = Loc.T(
-                        "Φαίνεται ότι τα Windows (π.χ. LTSC ή καθαρή έκδοση) δεν έχουν εγκατεστημένο το Microsoft Store.",
-                        "This Windows edition (e.g. LTSC or stripped image) does not have Microsoft Store installed."),
+                        "Αυτή η εγκατάσταση Windows (π.χ. IoT LTSC) δεν διαθέτει το Microsoft Store.",
+                        "This Windows edition (e.g. IoT LTSC) does not have Microsoft Store installed."),
                     Recommendation = Loc.T(
                         "Άνοιξε την καρτέλα «🎮 Πακέτα & Store» και επίλεξε εγκατάσταση του Microsoft Store με 1 κλικ.",
                         "Open the '🎮 Essentials & Store' tab and install Microsoft Store in 1 click."),
@@ -37,25 +54,28 @@ public static class DiagnosticsService
                 });
             }
 
-            var missingGaming = essentials.Count(e => e.IsGamingCore && !e.IsInstalled);
-            if (missingGaming > 0)
+            var missingGamingList = essentials.Where(e => e.IsGamingCore && !e.IsInstalled).ToList();
+            if (missingGamingList.Count > 0)
             {
+                var names = string.Join(", ", missingGamingList.Take(4).Select(x => x.Name));
+                if (missingGamingList.Count > 4) names += $" (+{missingGamingList.Count - 4})";
+
                 items.Add(new DiagnosticItem
                 {
-                    Title = Loc.T($"Λείπουν {missingGaming} βασικά πακέτα Gaming Runtimes", $"{missingGaming} core Gaming Runtimes are missing"),
-                    Description = Loc.T(
-                        "Μερικά Visual C++, DirectX, .NET, OpenAL, PhysX ή DirectPlay δεν βρέθηκαν εγκατεστημένα.",
-                        "Some Visual C++, DirectX, .NET, OpenAL, PhysX, or DirectPlay runtimes were not detected."),
+                    Title = missingGamingList.Count == 1
+                        ? Loc.T("Λείπει 1 βασικό πακέτο Gaming Runtime", "1 core Gaming Runtime is missing")
+                        : Loc.T($"Λείπουν {missingGamingList.Count} βασικά πακέτα Gaming Runtimes", $"{missingGamingList.Count} core Gaming Runtimes are missing"),
+                    Description = Loc.T($"Λείπουν: {names}.", $"Missing: {names}."),
                     Recommendation = Loc.T(
-                        "Άνοιξε την καρτέλα «🎮 Πακέτα & Store» και πάτα «🎮 Gaming (όσα λείπουν)» για να εγκατασταθούν όσα λείπουν.",
-                        "Open the '🎮 Essentials & Store' tab and click '🎮 Gaming (Missing)' to install missing runtimes."),
+                        "Άνοιξε την καρτέλα «🎮 Πακέτα & Store» και πάτα «🎮 Gaming (όσα λείπουν)».",
+                        "Open the '🎮 Essentials & Store' tab and click '🎮 Gaming (Missing)'."),
                     Severity = DiagnosticSeverity.Info,
                     FixKind = DiagnosticFixKind.None
                 });
             }
         }
 
-        // 1. Chocolatey leftover choco.exe.old
+        // 2. Chocolatey leftover choco.exe.old
         var chocoOldPath = @"C:\ProgramData\chocolatey\choco.exe.old";
         if (File.Exists(chocoOldPath) || (!string.IsNullOrWhiteSpace(chocoWarning) && chocoWarning.Contains("choco.exe.old", StringComparison.OrdinalIgnoreCase)))
         {
@@ -63,11 +83,11 @@ public static class DiagnosticsService
             {
                 Title = Loc.T("Κολλημένο αρχείο Chocolatey (choco.exe.old)", "Stuck Chocolatey file (choco.exe.old)"),
                 Description = Loc.T(
-                    "Βρέθηκε το παλιό αρχείο 'C:\\ProgramData\\chocolatey\\choco.exe.old' που εμποδίζει το choco να τρέξει χωρίς δικαιώματα Administrator.",
+                    "Βρέθηκε το παλιό αρχείο 'C:\\ProgramData\\chocolatey\\choco.exe.old' που εμποδίζει το choco να τρέξει χωρίς Administrator.",
                     "Leftover 'C:\\ProgramData\\chocolatey\\choco.exe.old' prevents Chocolatey from running without Administrator privileges."),
                 Recommendation = Loc.T(
-                    "Διαγραφή του choco.exe.old με δικαιώματα Administrator ώστε το Chocolatey να ελέγχει κανονικά αναβαθμίσεις.",
-                    "Delete choco.exe.old as Administrator so Chocolatey can check updates normally."),
+                    "Διαγραφή του choco.exe.old με δικαιώματα Administrator.",
+                    "Delete choco.exe.old as Administrator."),
                 Severity = DiagnosticSeverity.Critical,
                 FixKind = DiagnosticFixKind.RemoveChocoOldFile,
                 ActionLabel = Loc.T("Διαγραφή choco.exe.old (Admin)", "Delete choco.exe.old (Admin)"),
@@ -75,7 +95,7 @@ public static class DiagnosticsService
             });
         }
 
-        // 2. WinGet Sources Health
+        // 3. WinGet Sources Health (ONLY report if broken or msstore missing!)
         if (availableManagers.GetValueOrDefault("WinGet"))
         {
             var sources = WinGetParser.ParseSourceNames(winGetSourceResult.StdOut);
@@ -105,7 +125,7 @@ public static class DiagnosticsService
                         "Το WinGet δεν ελέγχει αυτή τη στιγμή εφαρμογές του Microsoft Store.",
                         "WinGet is currently not checking Microsoft Store packages."),
                     Recommendation = Loc.T(
-                        "Εκτελέστε reset sources για να επανέλθει το msstore.",
+                        "Εκτέλεσε reset sources για να επανέλθει το msstore.",
                         "Reset WinGet sources to restore msstore."),
                     Severity = DiagnosticSeverity.Warning,
                     FixKind = DiagnosticFixKind.WinGetSourceReset,
@@ -113,25 +133,9 @@ public static class DiagnosticsService
                     RequiresAdmin = true
                 });
             }
-            else
-            {
-                items.Add(new DiagnosticItem
-                {
-                    Title = Loc.T("Ανανέωση καταλόγου WinGet", "Refresh WinGet catalog"),
-                    Description = Loc.T(
-                        $"Ενεργές πηγές: {string.Join(", ", sources)}. Περιοδική ανανέωση εξασφαλίζει τις πιο πρόσφατες εκδόσεις.",
-                        $"Active sources: {string.Join(", ", sources)}. Periodic refresh ensures the latest versions are detected."),
-                    Recommendation = Loc.T(
-                        "Εκτέλεση 'winget source update' αν υποψιάζεσαι ότι λείπουν νέες εκδόσεις.",
-                        "Run 'winget source update' if you suspect newer versions are missing."),
-                    Severity = DiagnosticSeverity.Info,
-                    FixKind = DiagnosticFixKind.WinGetSourceUpdate,
-                    ActionLabel = Loc.T("Ανανέωση Sources", "Update Sources")
-                });
-            }
         }
 
-        // 3. Unknown Version packages in WinGet
+        // 4. Unknown Version packages in WinGet
         var unknownPkgs = updates.Where(u => u.IsUnknownVersion && u.Source is PackageSource.WinGet or PackageSource.MsStore).ToList();
         if (unknownPkgs.Count > 0)
         {
@@ -140,15 +144,15 @@ public static class DiagnosticsService
 
             items.Add(new DiagnosticItem
             {
-                Title = Loc.T(
-                    $"{unknownPkgs.Count} εφαρμογές με «Άγνωστη» (Unknown) έκδοση στο WinGet",
-                    $"{unknownPkgs.Count} apps with 'Unknown' version in WinGet"),
+                Title = unknownPkgs.Count == 1
+                    ? Loc.T("1 εφαρμογή με «Άγνωστη» (Unknown) έκδοση στο WinGet", "1 app with 'Unknown' version in WinGet")
+                    : Loc.T($"{unknownPkgs.Count} εφαρμογές με «Άγνωστη» (Unknown) έκδοση στο WinGet", $"{unknownPkgs.Count} apps with 'Unknown' version in WinGet"),
                 Description = Loc.T(
-                    $"Εφαρμογές: {names}. Το απλό 'winget upgrade' τις αγνοεί επειδή ο installer τους δεν γράφει σωστά την έκδοση στο Registry.",
-                    $"Apps: {names}. Plain 'winget upgrade' skips them because their installer does not register a standard version."),
+                    $"Εφαρμογή: {names}. Το απλό 'winget upgrade' δεν βλέπει την έκδοσή της στο Registry.",
+                    $"App(s): {names}. Plain 'winget upgrade' cannot read the installed version from the Registry."),
                 Recommendation = Loc.T(
-                    "Μπορείς να τις αναβαθμίσεις μία φορά με --include-unknown (ώστε να συγχρονιστούν) ή να τις κάνεις pin αν αναβαθμίζονται μόνες τους.",
-                    "Upgrade them once with --include-unknown to resync, or Pin them if they self-update."),
+                    "Αναβάθμισέ την μία φορά με --include-unknown ή πάτα Pin στην καρτέλα Ενημερώσεις αν αναβαθμίζεται μόνη της.",
+                    "Upgrade once with --include-unknown, or click Pin in the Updates tab if it self-updates."),
                 Severity = DiagnosticSeverity.Warning,
                 FixKind = DiagnosticFixKind.UpgradeUnknownViaWinGet,
                 ActionLabel = Loc.T("Αναβάθμιση Unknown", "Upgrade Unknown"),
@@ -156,28 +160,28 @@ public static class DiagnosticsService
             });
         }
 
-        // 4. Duplicate management (WinGet + Chocolatey)
+        // 5. Duplicate management (WinGet + Chocolatey)
         var duplicates = installedApps.Where(a => a.ManagerTag == "WinGet + Choco").ToList();
         if (duplicates.Count > 0)
         {
             var dupNames = string.Join(", ", duplicates.Take(5).Select(d => d.Name));
             items.Add(new DiagnosticItem
             {
-                Title = Loc.T(
-                    $"{duplicates.Count} εφαρμογές ελέγχονται και από WinGet και από Chocolatey",
-                    $"{duplicates.Count} apps tracked by both WinGet and Chocolatey"),
+                Title = duplicates.Count == 1
+                    ? Loc.T("1 εφαρμογή ελέγχεται και από WinGet και από Chocolatey", "1 app tracked by both WinGet and Chocolatey")
+                    : Loc.T($"{duplicates.Count} εφαρμογές ελέγχονται και από WinGet και από Chocolatey", $"{duplicates.Count} apps tracked by both WinGet and Chocolatey"),
                 Description = Loc.T(
-                    $"Εντοπίστηκαν: {dupNames}. Αν αναβαθμιστούν ταυτόχρονα από τους δύο managers, μπορεί να προκύψουν διπλές εγκαταστάσεις.",
-                    $"Detected: {dupNames}. Updating them from both managers may cause duplicate installs."),
+                    $"Εντοπίστηκαν: {dupNames}. Αν αναβαθμιστούν από τους δύο managers, μπορεί να προκύψουν διπλές εγκαταστάσεις.",
+                    $"Detected: {dupNames}. Updating from both managers may cause duplicate installs."),
                 Recommendation = Loc.T(
-                    "Προτίμησε να ενημερώνεις κάθε εφαρμογή από έναν μόνο package manager (π.χ. WinGet).",
-                    "Prefer updating each app from a single package manager (e.g. WinGet)."),
+                    "Προτίμησε να ενημερώνεις κάθε εφαρμογή από έναν μόνο package manager.",
+                    "Prefer updating each app from a single package manager."),
                 Severity = DiagnosticSeverity.Warning,
                 FixKind = DiagnosticFixKind.None
             });
         }
 
-        // 5. Orphaned Registry Uninstall Entries
+        // 6. Orphaned Registry Uninstall Entries
         var orphans = installedApps.Where(a => a.IsOrphaned).ToList();
         if (orphans.Count > 0)
         {
@@ -186,40 +190,20 @@ public static class DiagnosticsService
 
             items.Add(new DiagnosticItem
             {
-                Title = Loc.T(
-                    $"{orphans.Count} ορφανές εγγραφές απεγκατάστασης στο Registry",
-                    $"{orphans.Count} orphaned Registry uninstall entries"),
+                Title = orphans.Count == 1
+                    ? Loc.T("1 ορφανή εγγραφή απεγκατάστασης στο Registry", "1 orphaned Registry uninstall entry")
+                    : Loc.T($"{orphans.Count} ορφανές εγγραφές απεγκατάστασης στο Registry", $"{orphans.Count} orphaned Registry uninstall entries"),
                 Description = Loc.T(
                     $"Εφαρμογές των οποίων ο φάκελος και ο uninstaller δεν υπάρχουν πλέον: {orphanNames}.",
                     $"Entries whose install folder and uninstaller no longer exist: {orphanNames}."),
                 Recommendation = Loc.T(
-                    "Καθαρισμός των σπασμένων εγγραφών από το Registry ώστε η λίστα εγκατεστημένων προγραμμάτων να είναι καθαρή.",
-                    "Clean broken entries from the Registry to keep Installed Apps tidy."),
+                    "Καθαρισμός των σπασμένων εγγραφών από το Registry.",
+                    "Clean broken entries from the Registry."),
                 Severity = DiagnosticSeverity.Warning,
                 FixKind = DiagnosticFixKind.CleanOrphanedRegistry,
                 ActionLabel = Loc.T("Καθαρισμός Ορφανών", "Clean Orphans"),
                 RequiresAdmin = orphans.Any(o => o.RegistryKeyPath.StartsWith("HKLM")),
                 TargetIds = orphans.Select(o => o.RegistryKeyPath).ToList()
-            });
-        }
-
-        // 6. Unmanaged apps summary
-        var unmanagedCount = installedApps.Count(a => !a.IsManaged);
-        if (unmanagedCount > 0)
-        {
-            items.Add(new DiagnosticItem
-            {
-                Title = Loc.T(
-                    $"{unmanagedCount} από τα {installedApps.Count} προγράμματα δεν ελέγχονται από WinGet/Choco",
-                    $"{unmanagedCount} of {installedApps.Count} apps are not tracked by WinGet/Choco"),
-                Description = Loc.T(
-                    "Αυτά τα προγράμματα εγκαταστάθηκαν χειροκίνητα και το απλό 'winget upgrade' δεν τα ενημερώνει.",
-                    "These programs were installed manually and plain 'winget upgrade' will not update them."),
-                Recommendation = Loc.T(
-                    "Άνοιξε την καρτέλα «Όλα τα Προγράμματα» και πάτησε «Εύρεση στο WinGet» σε όποιο πρόγραμμα θέλεις να συνδέσεις/ενημερώσεις.",
-                    "Open the 'All Apps' tab and click 'Find in WinGet' on any app you want to match/update."),
-                Severity = DiagnosticSeverity.Info,
-                FixKind = DiagnosticFixKind.None
             });
         }
 
@@ -230,8 +214,8 @@ public static class DiagnosticsService
             {
                 Title = Loc.T("Εκκρεμεί επανεκκίνηση των Windows", "Windows reboot pending"),
                 Description = Loc.T(
-                    "Υπάρχουν εκκρεμείς ενημερώσεις συστήματος που περιμένουν restart. Μερικοί installers (MSI/WinGet) αποτυγχάνουν μέχρι να γίνει επανεκκίνηση.",
-                    "System updates are waiting for a restart. Some MSI/WinGet installers may fail until rebooted."),
+                    "Υπάρχουν εκκρεμείς ενημερώσεις συστήματος που περιμένουν restart. Μερικοί installers αποτυγχάνουν μέχρι να γίνει επανεκκίνηση.",
+                    "System updates are waiting for a restart. Some installers may fail until rebooted."),
                 Recommendation = Loc.T(
                     "Κάνε επανεκκίνηση πριν εγκαταστήσεις μεγάλες αναβαθμίσεις.",
                     "Restart Windows before running major upgrades."),
@@ -271,15 +255,15 @@ public static class DiagnosticsService
         }
         catch { }
 
-        // 9. Startup Apps audit
+        // 9. Startup Apps audit (only if unusually high: >= 10)
         var startupApps = RegistryScannerService.GetStartupEntries();
-        if (startupApps.Count >= 8)
+        if (startupApps.Count >= 10)
         {
             items.Add(new DiagnosticItem
             {
                 Title = Loc.T(
-                    $"Πολλά προγράμματα στην εκκίνηση των Windows ({startupApps.Count} καταχωρήσεις Run)",
-                    $"Many Windows startup programs ({startupApps.Count} Run entries)"),
+                    $"Πολλά προγράμματα στην εκκίνηση των Windows ({startupApps.Count} καταχωρήσεις)",
+                    $"Many Windows startup programs ({startupApps.Count} entries)"),
                 Description = Loc.T(
                     $"Εντοπίστηκαν: {string.Join(", ", startupApps.Take(6).Select(s => s.Name))}{(startupApps.Count > 6 ? "..." : "")}.",
                     $"Detected: {string.Join(", ", startupApps.Take(6).Select(s => s.Name))}{(startupApps.Count > 6 ? "..." : "")}."),
@@ -292,64 +276,28 @@ public static class DiagnosticsService
             });
         }
 
-        // 10. Quick Network, Gaming & System Health tools
-        items.Add(new DiagnosticItem
+        // 10. Game Mode check (ONLY show if explicitly disabled!)
+        try
         {
-            Title = Loc.T("Καθαρισμός DNS Cache (ipconfig /flushdns)", "Flush DNS Cache (ipconfig /flushdns)"),
-            Description = Loc.T(
-                "Επιλύει συχνά προβλήματα σύνδεσης με servers παιχνιδιών, Microsoft Store ή λήψης πακέτων.",
-                "Fixes common connection glitches with game servers, Microsoft Store, or package downloads."),
-            Recommendation = Loc.T(
-                "Ασφαλής, στιγμιαία ανανέωση της προσωρινής μνήμης DNS.",
-                "Safe, instant DNS resolver cache reset."),
-            Severity = DiagnosticSeverity.Info,
-            FixKind = DiagnosticFixKind.FlushDnsCache,
-            ActionLabel = "Flush DNS"
-        });
-
-        items.Add(new DiagnosticItem
-        {
-            Title = Loc.T("Ρυθμίσεις Gaming Windows (Game Mode & GPU Scheduling)", "Windows Gaming Settings (Game Mode & GPU Scheduling)"),
-            Description = Loc.T(
-                "Γρήγορη πρόσβαση στις ρυθμίσεις Game Mode και Hardware-Accelerated GPU Scheduling.",
-                "Quick access to Windows Game Mode and Hardware-Accelerated GPU Scheduling."),
-            Recommendation = Loc.T(
-                "Βεβαιώσου ότι το Game Mode είναι ενεργό για σταθερά FPS.",
-                "Make sure Game Mode is enabled for smoother FPS."),
-            Severity = DiagnosticSeverity.Info,
-            FixKind = DiagnosticFixKind.OpenGamingSettings,
-            ActionLabel = Loc.T("Άνοιγμα Game Mode", "Open Game Mode")
-        });
-
-        items.Add(new DiagnosticItem
-        {
-            Title = Loc.T("Έλεγχος ακεραιότητας αρχείων Windows (SFC /scannow)", "Windows System File Checker (SFC /scannow)"),
-            Description = Loc.T(
-                "Εντοπίζει και επιδιορθώνει κατεστραμμένα αρχεία συστήματος των Windows.",
-                "Scans and repairs corrupted Windows system files."),
-            Recommendation = Loc.T(
-                "Προαιρετικό εργαλείο συντήρησης αν παρατηρείς σφάλματα ή κολλήματα.",
-                "Optional maintenance check if you notice system glitches or crashes."),
-            Severity = DiagnosticSeverity.Info,
-            FixKind = DiagnosticFixKind.RunSfcScan,
-            ActionLabel = Loc.T("Εκτέλεση SFC (Admin)", "Run SFC (Admin)"),
-            RequiresAdmin = true
-        });
-
-        items.Add(new DiagnosticItem
-        {
-            Title = Loc.T("Επιδιόρθωση εικόνας Windows (DISM /RestoreHealth)", "Windows Image Repair (DISM /RestoreHealth)"),
-            Description = Loc.T(
-                "Ελέγχει και επιδιορθώνει το Component Store των Windows (χρήσιμο αν αποτυγχάνουν Windows/Store updates).",
-                "Checks and repairs the Windows Component Store (helpful when Windows/Store updates fail)."),
-            Recommendation = Loc.T(
-                "Τρέξε το μόνο αν το SFC βρει σφάλματα ή αν αποτυγχάνουν ενημερώσεις των Windows.",
-                "Run only if SFC reports errors or Windows Update fails."),
-            Severity = DiagnosticSeverity.Info,
-            FixKind = DiagnosticFixKind.RunDismRestore,
-            ActionLabel = Loc.T("Εκτέλεση DISM (Admin)", "Run DISM (Admin)"),
-            RequiresAdmin = true
-        });
+            using var gmKey = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\GameBar");
+            if (gmKey?.GetValue("AutoGameModeEnabled") is int gmVal && gmVal == 0)
+            {
+                items.Add(new DiagnosticItem
+                {
+                    Title = Loc.T("Το Windows Game Mode είναι απενεργοποιημένο", "Windows Game Mode is disabled"),
+                    Description = Loc.T(
+                        "Η ενεργοποίηση του Game Mode περιορίζει background διεργασίες ενώ παίζεις παιχνίδια.",
+                        "Enabling Game Mode reduces background interference while playing games."),
+                    Recommendation = Loc.T(
+                        "Άνοιξε τις ρυθμίσεις Gaming για να το ενεργοποιήσεις.",
+                        "Open Gaming Settings to enable it."),
+                    Severity = DiagnosticSeverity.Info,
+                    FixKind = DiagnosticFixKind.OpenGamingSettings,
+                    ActionLabel = Loc.T("Άνοιγμα Game Mode", "Open Game Mode")
+                });
+            }
+        }
+        catch { }
 
         return items
             .OrderByDescending(i => i.Severity)
