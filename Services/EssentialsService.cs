@@ -12,8 +12,10 @@ public static class EssentialsService
         new()
         {
             Id = "Microsoft.WindowsStore",
-            Name = "Microsoft Store (Εγκατάσταση / Επαναφορά)",
-            Description = "Εγκαθιστά το Microsoft Store σε Windows 10/11 & LTSC που δεν το έχουν (μέσω wsreset -i + επανεγγραφή Appx + StorePurchaseApp).",
+            Name = Loc.T("Microsoft Store (Εγκατάσταση / Επαναφορά)", "Microsoft Store (Install / Restore)"),
+            Description = Loc.T(
+                "Εγκαθιστά το Microsoft Store σε Windows 10/11 & LTSC που δεν το έχουν (μέσω wsreset -i + επανεγγραφή Appx).",
+                "Installs Microsoft Store on Windows 10/11 & LTSC editions without Store (via wsreset -i + Appx re-register)."),
             Category = EssentialCategory.StoreAndSystem,
             InstallKind = EssentialInstallKind.MicrosoftStoreInstall,
             RequiresAdmin = true
@@ -21,17 +23,21 @@ public static class EssentialsService
         new()
         {
             Id = "Microsoft.DesktopAppInstaller",
-            Name = "WinGet / App Installer (Bootstrap)",
-            Description = "Εγκαθιστά ή επιδιορθώνει το WinGet σε καθαρά Windows / LTSC από το επίσημο πακέτο της Microsoft (aka.ms/getwinget).",
+            Name = Loc.T("WinGet / App Installer (Bootstrap)", "WinGet / App Installer (Bootstrap)"),
+            Description = Loc.T(
+                "Εγκαθιστά το επίσημο WinGet + Dependencies (VCLibs & WindowsAppRuntime) σε καθαρά Windows / IoT LTSC.",
+                "Installs official WinGet + Dependencies (VCLibs & WindowsAppRuntime) on clean Windows / IoT LTSC."),
             Category = EssentialCategory.StoreAndSystem,
             InstallKind = EssentialInstallKind.WinGetBootstrap,
-            RequiresAdmin = true
+            RequiresAdmin = false
         },
         new()
         {
             Id = "Windows.GreekFullIoT",
-            Name = "Ελληνικά Windows (Πλήρες UI + Πληκτρολόγιο + Περιοχή — IoT / LTSC)",
-            Description = "Εγκαθιστά πλήρως τα Ελληνικά (μενού, πληκτρολόγιο EL/EN, Ελλάδα GeoId 98, Non-Unicode el-GR) σε Windows 10/11 IoT LTSC χωρίς να απαιτεί Store.",
+            Name = Loc.T("Ελληνικά Windows (Πλήρες UI + Πληκτρολόγιο + Περιοχή — IoT / LTSC)", "Greek Windows Language Pack (Full UI + Keyboard + Region — IoT / LTSC)"),
+            Description = Loc.T(
+                "Εγκαθιστά πλήρως τα Ελληνικά (μενού, πληκτρολόγιο EL/EN, Ελλάδα GeoId 98, Non-Unicode el-GR) σε Windows 10/11 IoT LTSC χωρίς Store.",
+                "Installs full Greek UI, EL/EN keyboard, Greece region (GeoId 98) & Non-Unicode el-GR on Windows 10/11 IoT LTSC without Store."),
             Category = EssentialCategory.StoreAndSystem,
             InstallKind = EssentialInstallKind.GreekFullLanguageIoT,
             RequiresAdmin = true
@@ -39,8 +45,10 @@ public static class EssentialsService
         new()
         {
             Id = "Windows.GreekLocaleOnly",
-            Name = "Ελληνικό Πληκτρολόγιο, Περιοχή & Non-Unicode (Αγγλικά μενού)",
-            Description = "Κρατάει τα Windows στα Αγγλικά, αλλά προσθέτει Ελληνικό/Αγγλικό πληκτρολόγιο, περιοχή Ελλάδα & λύνει τα '???' σε παλιά ελληνικά προγράμματα/υπότιτλους.",
+            Name = Loc.T("Ελληνικό Πληκτρολόγιο, Περιοχή & Non-Unicode (Αγγλικά μενού)", "Greek Keyboard, Region & Non-Unicode Locale (Keep English UI)"),
+            Description = Loc.T(
+                "Κρατάει τα Windows στα Αγγλικά, αλλά προσθέτει Ελληνικό/Αγγλικό πληκτρολόγιο, περιοχή Ελλάδα & λύνει τα '???' σε παλιά ελληνικά προγράμματα.",
+                "Keeps English menus while adding Greek/English keyboard, Greece region & el-GR Non-Unicode support for legacy apps/subtitles."),
             Category = EssentialCategory.StoreAndSystem,
             InstallKind = EssentialInstallKind.GreekLocaleKeyboardOnly,
             RequiresAdmin = true
@@ -48,8 +56,10 @@ public static class EssentialsService
         new()
         {
             Id = "NetFx3",
-            Name = ".NET Framework 3.5 (περιλαμβάνει 2.0 & 3.0)",
-            Description = "Απαραίτητο Windows feature για εκατοντάδες κλασικά PC παιχνίδια και παλαιότερα προγράμματα.",
+            Name = Loc.T(".NET Framework 3.5 (περιλαμβάνει 2.0 & 3.0)", ".NET Framework 3.5 (includes 2.0 & 3.0)"),
+            Description = Loc.T(
+                "Απαραίτητο Windows feature για εκατοντάδες κλασικά PC παιχνίδια και παλαιότερα προγράμματα.",
+                "Essential Windows feature required by hundreds of classic PC games and legacy applications."),
             Category = EssentialCategory.StoreAndSystem,
             InstallKind = EssentialInstallKind.DismFeature,
             RequiresAdmin = true,
@@ -59,7 +69,9 @@ public static class EssentialsService
         {
             Id = "DirectPlay",
             Name = "DirectPlay (Legacy Components)",
-            Description = "Απαραίτητο για παλαιότερα multiplayer & κλασικά παιχνίδια (π.χ. GTA San Andreas, Age of Empires κ.λπ.).",
+            Description = Loc.T(
+                "Απαραίτητο για παλαιότερα multiplayer & κλασικά παιχνίδια (π.χ. GTA San Andreas, Age of Empires κ.λπ.).",
+                "Required by older multiplayer and retro PC games (e.g. GTA San Andreas, classic Age of Empires)."),
             Category = EssentialCategory.StoreAndSystem,
             InstallKind = EssentialInstallKind.DismFeature,
             RequiresAdmin = true,
@@ -71,7 +83,7 @@ public static class EssentialsService
         {
             Id = "Microsoft.VCRedist.2015+.x64",
             Name = "Visual C++ 2015–2022 Redistributable (x64)",
-            Description = "Βασική βιβλιοθήκη C++ 64-bit που απαιτείται σχεδόν από όλα τα σύγχρονα παιχνίδια.",
+            Description = Loc.T("Βασική βιβλιοθήκη C++ 64-bit που απαιτείται σχεδόν από όλα τα σύγχρονα παιχνίδια.", "Core 64-bit C++ runtime required by almost all modern PC games."),
             Category = EssentialCategory.GamingRuntime,
             DetectionHint = "Visual C++ 2015",
             IsGamingCore = true
@@ -80,7 +92,7 @@ public static class EssentialsService
         {
             Id = "Microsoft.VCRedist.2015+.x86",
             Name = "Visual C++ 2015–2022 Redistributable (x86)",
-            Description = "Βασική βιβλιοθήκη C++ 32-bit (απαραίτητη ακόμα και σε 64-bit Windows για launchers & games).",
+            Description = Loc.T("Βασική βιβλιοθήκη C++ 32-bit (απαραίτητη ακόμα και σε 64-bit Windows για launchers & games).", "Core 32-bit C++ runtime (needed even on 64-bit Windows for launchers & games)."),
             Category = EssentialCategory.GamingRuntime,
             DetectionHint = "Visual C++ 2015",
             IsGamingCore = true
@@ -89,7 +101,7 @@ public static class EssentialsService
         {
             Id = "Microsoft.VCRedist.2013.x64",
             Name = "Visual C++ 2013 Redistributable (x64)",
-            Description = "Απαραίτητο για δεκάδες παιχνίδια της περιόδου 2013–2018 (msvcr120.dll).",
+            Description = Loc.T("Απαραίτητο για δεκάδες παιχνίδια της περιόδου 2013–2018 (msvcr120.dll).", "Required by many 2013–2018 games (msvcr120.dll)."),
             Category = EssentialCategory.GamingRuntime,
             DetectionHint = "Visual C++ 2013",
             IsGamingCore = true
@@ -98,7 +110,7 @@ public static class EssentialsService
         {
             Id = "Microsoft.VCRedist.2013.x86",
             Name = "Visual C++ 2013 Redistributable (x86)",
-            Description = "Έκδοση 32-bit του Visual C++ 2013 (msvcp120.dll).",
+            Description = Loc.T("Έκδοση 32-bit του Visual C++ 2013 (msvcp120.dll).", "32-bit Visual C++ 2013 runtime (msvcp120.dll)."),
             Category = EssentialCategory.GamingRuntime,
             DetectionHint = "Visual C++ 2013",
             IsGamingCore = true
@@ -107,7 +119,7 @@ public static class EssentialsService
         {
             Id = "Microsoft.VCRedist.2012.x64",
             Name = "Visual C++ 2012 Redistributable (x64)",
-            Description = "Έκδοση 64-bit του Visual C++ 2012 (msvcr110.dll).",
+            Description = Loc.T("Έκδοση 64-bit του Visual C++ 2012 (msvcr110.dll).", "64-bit Visual C++ 2012 runtime (msvcr110.dll)."),
             Category = EssentialCategory.GamingRuntime,
             DetectionHint = "Visual C++ 2012",
             IsGamingCore = true
@@ -116,7 +128,7 @@ public static class EssentialsService
         {
             Id = "Microsoft.VCRedist.2012.x86",
             Name = "Visual C++ 2012 Redistributable (x86)",
-            Description = "Έκδοση 32-bit του Visual C++ 2012 (msvcp110.dll).",
+            Description = Loc.T("Έκδοση 32-bit του Visual C++ 2012 (msvcp110.dll).", "32-bit Visual C++ 2012 runtime (msvcp110.dll)."),
             Category = EssentialCategory.GamingRuntime,
             DetectionHint = "Visual C++ 2012",
             IsGamingCore = true
@@ -125,7 +137,7 @@ public static class EssentialsService
         {
             Id = "Microsoft.VCRedist.2010.x64",
             Name = "Visual C++ 2010 Redistributable (x64)",
-            Description = "Έκδοση 64-bit του Visual C++ 2010 (msvcr100.dll).",
+            Description = Loc.T("Έκδοση 64-bit του Visual C++ 2010 (msvcr100.dll).", "64-bit Visual C++ 2010 runtime (msvcr100.dll)."),
             Category = EssentialCategory.GamingRuntime,
             DetectionHint = "Visual C++ 2010",
             IsGamingCore = true
@@ -134,7 +146,7 @@ public static class EssentialsService
         {
             Id = "Microsoft.VCRedist.2010.x86",
             Name = "Visual C++ 2010 Redistributable (x86)",
-            Description = "Έκδοση 32-bit του Visual C++ 2010.",
+            Description = Loc.T("Έκδοση 32-bit του Visual C++ 2010.", "32-bit Visual C++ 2010 runtime."),
             Category = EssentialCategory.GamingRuntime,
             DetectionHint = "Visual C++ 2010",
             IsGamingCore = true
@@ -143,7 +155,7 @@ public static class EssentialsService
         {
             Id = "Microsoft.VCRedist.2008.x64",
             Name = "Visual C++ 2008 Redistributable (x64)",
-            Description = "Για παλαιότερα παιχνίδια που χρειάζονται msvcr90.dll (64-bit).",
+            Description = Loc.T("Για παλαιότερα παιχνίδια που χρειάζονται msvcr90.dll (64-bit).", "For older games requiring msvcr90.dll (64-bit)."),
             Category = EssentialCategory.GamingRuntime,
             DetectionHint = "Visual C++ 2008",
             IsGamingCore = true
@@ -152,7 +164,7 @@ public static class EssentialsService
         {
             Id = "Microsoft.VCRedist.2008.x86",
             Name = "Visual C++ 2008 Redistributable (x86)",
-            Description = "Για παλαιότερα παιχνίδια που χρειάζονται msvcr90.dll (32-bit).",
+            Description = Loc.T("Για παλαιότερα παιχνίδια που χρειάζονται msvcr90.dll (32-bit).", "For older games requiring msvcr90.dll (32-bit)."),
             Category = EssentialCategory.GamingRuntime,
             DetectionHint = "Visual C++ 2008",
             IsGamingCore = true
@@ -161,7 +173,7 @@ public static class EssentialsService
         {
             Id = "Microsoft.VCRedist.2005.x64",
             Name = "Visual C++ 2005 Redistributable (x64)",
-            Description = "Για κλασικά παιχνίδια που χρειάζονται msvcr80.dll (64-bit).",
+            Description = Loc.T("Για κλασικά παιχνίδια που χρειάζονται msvcr80.dll (64-bit).", "For classic games requiring msvcr80.dll (64-bit)."),
             Category = EssentialCategory.GamingRuntime,
             DetectionHint = "Visual C++ 2005",
             IsGamingCore = true
@@ -170,7 +182,7 @@ public static class EssentialsService
         {
             Id = "Microsoft.VCRedist.2005.x86",
             Name = "Visual C++ 2005 Redistributable (x86)",
-            Description = "Για κλασικά παιχνίδια που χρειάζονται msvcr80.dll (32-bit).",
+            Description = Loc.T("Για κλασικά παιχνίδια που χρειάζονται msvcr80.dll (32-bit).", "For classic games requiring msvcr80.dll (32-bit)."),
             Category = EssentialCategory.GamingRuntime,
             DetectionHint = "Visual C++ 2005",
             IsGamingCore = true
@@ -179,7 +191,7 @@ public static class EssentialsService
         {
             Id = "Microsoft.DirectX",
             Name = "DirectX End-User Runtime (DX9 / DX10 / DX11)",
-            Description = "Λύνει σφάλματα όπως 'd3dx9_43.dll missing' και 'xinput1_3.dll missing' σε παιχνίδια.",
+            Description = Loc.T("Λύνει σφάλματα όπως 'd3dx9_43.dll missing' και 'xinput1_3.dll missing' σε παιχνίδια.", "Fixes 'd3dx9_43.dll missing' and 'xinput1_3.dll missing' errors in games."),
             Category = EssentialCategory.GamingRuntime,
             DetectionHint = "DirectX",
             IsGamingCore = true
@@ -188,7 +200,7 @@ public static class EssentialsService
         {
             Id = "Microsoft.DotNet.DesktopRuntime.8",
             Name = ".NET 8 Desktop Runtime",
-            Description = "Απαραίτητο για σύγχρονα C# παιχνίδια, mod managers (BepInEx/Vortex) και launchers.",
+            Description = Loc.T("Απαραίτητο για σύγχρονα C# παιχνίδια, mod managers (BepInEx/Vortex) και launchers.", "Required for modern C# games, mod managers (BepInEx/Vortex), and launchers."),
             Category = EssentialCategory.GamingRuntime,
             DetectionHint = "Windows Desktop Runtime - 8.",
             IsGamingCore = true
@@ -197,7 +209,7 @@ public static class EssentialsService
         {
             Id = "Microsoft.DotNet.DesktopRuntime.10",
             Name = ".NET 10 Desktop Runtime",
-            Description = "Νεότερο .NET Desktop Runtime για σύγχρονες εφαρμογές Windows.",
+            Description = Loc.T("Νεότερο .NET Desktop Runtime για σύγχρονες εφαρμογές Windows.", "Latest .NET Desktop Runtime for modern Windows desktop apps."),
             Category = EssentialCategory.GamingRuntime,
             DetectionHint = "Windows Desktop Runtime - 10.",
             IsGamingCore = true
@@ -206,7 +218,7 @@ public static class EssentialsService
         {
             Id = "CreativeTechnology.OpenAL",
             Name = "OpenAL 3D Audio Runtime",
-            Description = "Βιβλιοθήκη ήχου που απαιτείται από πολλά indie και κλασικά PC games (openal32.dll).",
+            Description = Loc.T("Βιβλιοθήκη ήχου που απαιτείται από πολλά indie και κλασικά PC games (openal32.dll).", "3D audio runtime required by many indie and classic PC games (openal32.dll)."),
             Category = EssentialCategory.GamingRuntime,
             DetectionHint = "OpenAL",
             IsGamingCore = true
@@ -215,7 +227,7 @@ public static class EssentialsService
         {
             Id = "Nvidia.PhysX",
             Name = "NVIDIA PhysX System Software",
-            Description = "Απαραίτητο για τη μηχανή φυσικής σε δεκάδες παιχνίδια (λειτουργεί και σε AMD/Intel GPU).",
+            Description = Loc.T("Απαραίτητο για τη μηχανή φυσικής σε δεκάδες παιχνίδια (λειτουργεί και σε AMD/Intel GPU).", "Physics engine required by many games (works on AMD, Intel & NVIDIA GPUs)."),
             Category = EssentialCategory.GamingRuntime,
             DetectionHint = "PhysX",
             IsGamingCore = true
@@ -224,7 +236,7 @@ public static class EssentialsService
         {
             Id = "Microsoft.XNARedist",
             Name = "Microsoft XNA Framework 4.0",
-            Description = "Απαραίτητο για indie παιχνίδια XNA (π.χ. Terraria, Stardew Valley mods, Magicka).",
+            Description = Loc.T("Απαραίτητο για indie παιχνίδια XNA (π.χ. Terraria, Stardew Valley mods, Magicka).", "Required by XNA indie games (e.g. Terraria, Stardew Valley mods, Magicka)."),
             Category = EssentialCategory.GamingRuntime,
             DetectionHint = "XNA Framework",
             IsGamingCore = true
@@ -233,7 +245,7 @@ public static class EssentialsService
         {
             Id = "Microsoft.EdgeWebView2Runtime",
             Name = "Microsoft Edge WebView2 Runtime",
-            Description = "Απαραίτητο για πολλά σύγχρονα game launchers (Xbox, EA, Ubisoft, κ.λπ.) και εφαρμογές.",
+            Description = Loc.T("Απαραίτητο για πολλά σύγχρονα game launchers (Xbox, EA, Ubisoft, κ.λπ.) και εφαρμογές.", "Required by many modern game launchers (Xbox, EA, Ubisoft) and desktop apps."),
             Category = EssentialCategory.GamingRuntime,
             DetectionHint = "WebView2",
             IsGamingCore = true
@@ -242,7 +254,7 @@ public static class EssentialsService
         {
             Id = "EclipseAdoptium.Temurin.21.JRE",
             Name = "Java 21 JRE (Eclipse Temurin)",
-            Description = "Ανοιχτού κώδικα Java Runtime — απαραίτητο για Minecraft, modded launchers και Java games.",
+            Description = Loc.T("Ανοιχτού κώδικα Java Runtime — απαραίτητο για Minecraft, modded launchers και Java games.", "Open-source Java Runtime — required for Minecraft, modded launchers & Java games."),
             Category = EssentialCategory.GamingRuntime,
             DetectionHint = "Temurin"
         },
@@ -251,8 +263,8 @@ public static class EssentialsService
         new()
         {
             Id = "9MVZQVXJBQ9V",
-            Name = "AV1 Video Extension (Επίσημο Microsoft)",
-            Description = "Υποστήριξη hardware αποκωδικοποίησης AV1 βίντεο στα Windows (δωρεάν).",
+            Name = Loc.T("AV1 Video Extension (Επίσημο Microsoft)", "AV1 Video Extension (Official Microsoft)"),
+            Description = Loc.T("Υποστήριξη hardware αποκωδικοποίησης AV1 βίντεο στα Windows (δωρεάν).", "Hardware-accelerated AV1 video decoding in Windows (free)."),
             Category = EssentialCategory.MediaCodec,
             WinGetSource = "msstore"
         },
@@ -260,7 +272,7 @@ public static class EssentialsService
         {
             Id = "9PMMSR1CGPWG",
             Name = "HEIF Image Extensions",
-            Description = "Άνοιγμα & προεπισκόπηση φωτογραφιών HEIC/HEIF (από iPhone) στον File Explorer.",
+            Description = Loc.T("Άνοιγμα & προεπισκόπηση φωτογραφιών HEIC/HEIF (από iPhone) στον File Explorer.", "View and preview iPhone HEIC/HEIF photos natively in Windows File Explorer."),
             Category = EssentialCategory.MediaCodec,
             WinGetSource = "msstore"
         },
@@ -268,7 +280,7 @@ public static class EssentialsService
         {
             Id = "9PG2DK419DRG",
             Name = "WebP Image Extension",
-            Description = "Εγγενής προβολή & thumbnails αρχείων WebP στα Windows.",
+            Description = Loc.T("Εγγενής προβολή & thumbnails αρχείων WebP στα Windows.", "Native WebP image thumbnails and viewing in Windows."),
             Category = EssentialCategory.MediaCodec,
             WinGetSource = "msstore"
         },
@@ -276,7 +288,7 @@ public static class EssentialsService
         {
             Id = "9N5TDP8VCMHS",
             Name = "Web Media Extensions (VP9 / OGG / Opus)",
-            Description = "Υποστήριξη ανοιχτών web media codecs (VP9, Vorbis, Theora) στα Windows.",
+            Description = Loc.T("Υποστήριξη ανοιχτών web media codecs (VP9, Vorbis, Theora) στα Windows.", "Native support for open web media codecs (VP9, Vorbis, Theora) in Windows."),
             Category = EssentialCategory.MediaCodec,
             WinGetSource = "msstore"
         },
@@ -286,7 +298,7 @@ public static class EssentialsService
         {
             Id = "7zip.7zip",
             Name = "7-Zip",
-            Description = "Υπερελαφρύ, δωρεάν εργαλείο αποσυμπίεσης (.zip, .rar, .7z, .tar).",
+            Description = Loc.T("Υπερελαφρύ, δωρεάν εργαλείο αποσυμπίεσης (.zip, .rar, .7z, .tar).", "Ultra-lightweight open-source archive manager (.zip, .rar, .7z, .tar)."),
             Category = EssentialCategory.Utility,
             DetectionHint = "7-Zip"
         },
@@ -294,7 +306,7 @@ public static class EssentialsService
         {
             Id = "voidtools.Everything",
             Name = "Everything Search",
-            Description = "Αστραπιαία αναζήτηση αρχείων σε όλο τον δίσκο με μηδενική κατανάλωση πόρων.",
+            Description = Loc.T("Αστραπιαία αναζήτηση αρχείων σε όλο τον δίσκο με μηδενική κατανάλωση πόρων.", "Instant file search across all drives with near-zero resource usage."),
             Category = EssentialCategory.Utility,
             DetectionHint = "Everything"
         },
@@ -302,7 +314,7 @@ public static class EssentialsService
         {
             Id = "VideoLAN.VLC",
             Name = "VLC Media Player",
-            Description = "Παίζει σχεδόν κάθε αρχείο βίντεο/ήχου χωρίς βαριά codec packs.",
+            Description = Loc.T("Παίζει σχεδόν κάθε αρχείο βίντεο/ήχου χωρίς βαριά codec packs.", "Plays virtually every video/audio format without heavy codec packs."),
             Category = EssentialCategory.Utility,
             DetectionHint = "VLC"
         },
@@ -310,7 +322,7 @@ public static class EssentialsService
         {
             Id = "Microsoft.PowerToys",
             Name = "Microsoft PowerToys",
-            Description = "Επίσημα εργαλεία Microsoft (FancyZones, OCR Text Extractor, Color Picker, Image Resizer).",
+            Description = Loc.T("Επίσημα εργαλεία Microsoft (FancyZones, OCR Text Extractor, Color Picker, Image Resizer).", "Official Microsoft utilities (FancyZones, OCR Text Extractor, Color Picker, Image Resizer)."),
             Category = EssentialCategory.Utility,
             DetectionHint = "PowerToys"
         }
@@ -372,7 +384,7 @@ public static class EssentialsService
             };
 
             item.IsInstalled = installed;
-            item.Status = installed ? "Εγκατεστημένο ✓" : "Διαθέσιμο";
+            item.Status = installed ? Loc.T("Εγκατεστημένο ✓", "Installed ✓") : Loc.T("Διαθέσιμο", "Available");
         }
 
         return catalog;
@@ -433,9 +445,9 @@ public static class EssentialsService
         foreach (var item in list)
         {
             ct.ThrowIfCancellationRequested();
-            onProgress?.Invoke(current, total, $"Εγκατάσταση ({current + 1}/{total}): {item.Name}...");
-            item.Status = "Εγκατάσταση...";
-            onLog?.Invoke($"\n▶ [{item.CategoryBadge}] ({current + 1}/{total}) Εγκατάσταση: {item.Name}");
+            onProgress?.Invoke(current, total, Loc.T($"Εγκατάσταση ({current + 1}/{total}): {item.Name}...", $"Installing ({current + 1}/{total}): {item.Name}..."));
+            item.Status = Loc.T("Εγκατάσταση...", "Installing...");
+            onLog?.Invoke($"\n▶ [{item.CategoryBadge}] ({current + 1}/{total}) {Loc.T("Εγκατάσταση", "Installing")}: {item.Name}");
 
             try
             {
@@ -453,31 +465,31 @@ public static class EssentialsService
                 {
                     item.IsInstalled = true;
                     item.IsSelected = false;
-                    item.Status = "Εγκαταστάθηκε ✓";
+                    item.Status = Loc.T("Εγκαταστάθηκε ✓", "Installed ✓");
                     ok++;
-                    onLog?.Invoke($"✓ Ολοκληρώθηκε: {item.Name}");
+                    onLog?.Invoke($"✓ {Loc.T("Ολοκληρώθηκε", "Completed")}: {item.Name}");
                 }
                 else
                 {
-                    item.Status = "Απέτυχε (δείτε Logs)";
+                    item.Status = Loc.T("Απέτυχε (δείτε Logs)", "Failed (see Logs)");
                     fail++;
-                    onLog?.Invoke($"✗ Απέτυχε: {item.Name}");
+                    onLog?.Invoke($"✗ {Loc.T("Απέτυχε", "Failed")}: {item.Name}");
                 }
             }
             catch (OperationCanceledException)
             {
-                item.Status = "Ακυρώθηκε";
+                item.Status = Loc.T("Ακυρώθηκε", "Canceled");
                 throw;
             }
             catch (Exception ex)
             {
-                item.Status = $"Σφάλμα: {ex.Message}";
+                item.Status = $"{Loc.T("Σφάλμα", "Error")}: {ex.Message}";
                 fail++;
-                onLog?.Invoke($"✗ Σφάλμα σε {item.Name}: {ex.Message}");
+                onLog?.Invoke($"✗ {Loc.T("Σφάλμα σε", "Error in")} {item.Name}: {ex.Message}");
             }
 
             current++;
-            onProgress?.Invoke(current, total, $"Ολοκληρώθηκαν {current}/{total} πακέτα");
+            onProgress?.Invoke(current, total, Loc.T($"Ολοκληρώθηκαν {current}/{total} πακέτα", $"Completed {current}/{total} packages"));
         }
 
         return (ok, fail);

@@ -11,6 +11,11 @@ public partial class App : System.Windows.Application
     {
         base.OnStartup(e);
 
+        // Optional --lang en / --lang el override
+        var langIdx = Array.FindIndex(e.Args, a => a.Equals("--lang", StringComparison.OrdinalIgnoreCase));
+        if (langIdx >= 0 && langIdx + 1 < e.Args.Length)
+            Loc.SetLanguage(e.Args[langIdx + 1], persist: false);
+
         // Silent weekly check mode invoked by Windows Task Scheduler:
         // Zero background daemon — checks updates, shows a Windows notification only if updates exist, then exits.
         if (e.Args.Any(a => a.Equals("--notify", StringComparison.OrdinalIgnoreCase)))
@@ -90,8 +95,8 @@ public partial class App : System.Windows.Application
 
             notifyIcon.ShowBalloonTip(
                 10000,
-                $"WinPulse: {updates.Count} διαθέσιμες ενημερώσεις",
-                $"{preview}\nΚάντε κλικ για να ανοίξετε το WinPulse.",
+                Loc.T($"WinPulse: {updates.Count} διαθέσιμες ενημερώσεις", $"WinPulse: {updates.Count} updates available"),
+                Loc.T($"{preview}\nΚάντε κλικ για να ανοίξετε το WinPulse.", $"{preview}\nClick to open WinPulse."),
                 System.Windows.Forms.ToolTipIcon.Info);
 
             // Wait up to 12 seconds for click or close, then exit cleanly (0 background footprint)

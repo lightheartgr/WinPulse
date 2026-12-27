@@ -1,8 +1,8 @@
 <Window x:Class="WinPulseSetup.SetupWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Εγκατάσταση WinPulse v1.2"
-        Width="540" Height="460"
+        Title="WinPulse Setup v1.3"
+        Width="560" Height="470"
         ResizeMode="CanMinimize"
         WindowStartupLocation="CenterScreen"
         Background="#0B1120"
@@ -18,20 +18,30 @@
         </Grid.RowDefinitions>
 
         <!-- HEADER -->
-        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,18">
-            <Border Width="44" Height="44" CornerRadius="11" Background="#1D4ED8" Margin="0,0,14,0">
-                <TextBlock Text="⚡" FontSize="22" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-            </Border>
-            <StackPanel VerticalAlignment="Center">
-                <TextBlock Text="Εγκατάσταση WinPulse v1.2" FontSize="19" FontWeight="Bold" Foreground="#F8FAFC"/>
-                <TextBlock Text="Ελαφρύς Διαχειριστής Ενημερώσεων, Διορθώσεων &amp; Καθαρισμού" FontSize="12" Foreground="#94A3B8" Margin="0,2,0,0"/>
+        <Grid Grid.Row="0" Margin="0,0,0,18">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Orientation="Horizontal">
+                <Border Width="44" Height="44" CornerRadius="11" Background="#1D4ED8" Margin="0,0,14,0">
+                    <TextBlock Text="⚡" FontSize="22" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock x:Name="TxtTitle" Text="WinPulse Setup v1.3" FontSize="19" FontWeight="Bold" Foreground="#F8FAFC"/>
+                    <TextBlock x:Name="TxtSubtitle" Text="Lightweight Windows Updater, Diagnostics &amp; Cleanup Toolkit" FontSize="12" Foreground="#94A3B8" Margin="0,2,0,0"/>
+                </StackPanel>
             </StackPanel>
-        </StackPanel>
+
+            <Button x:Name="BtnLang" Grid.Column="1" Content="🌐 EN" Style="{StaticResource SetupButton}"
+                    Padding="10,5" FontSize="12" VerticalAlignment="Center" Click="BtnLang_Click"/>
+        </Grid>
 
         <!-- OPTIONS CARD -->
         <Border Grid.Row="1" Background="#111827" BorderBrush="#334155" BorderThickness="1" CornerRadius="10" Padding="18,16">
             <StackPanel>
-                <TextBlock Text="Φάκελος εγκατάστασης" FontSize="12.5" FontWeight="SemiBold" Foreground="#CBD5E1" Margin="0,0,0,6"/>
+                <TextBlock x:Name="LblInstallDir" Text="Installation folder" FontSize="12.5" FontWeight="SemiBold" Foreground="#CBD5E1" Margin="0,0,0,6"/>
                 <Grid Margin="0,0,0,16">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
@@ -41,17 +51,17 @@
                         <TextBox x:Name="TxtInstallDir" Background="Transparent" Foreground="#F8FAFC" BorderThickness="0"
                                  FontSize="12.5" CaretBrush="#3B82F6"/>
                     </Border>
-                    <Button x:Name="BtnBrowse" Grid.Column="1" Content="Επιλογή..." Style="{StaticResource SetupButton}" Click="BtnBrowse_Click"/>
+                    <Button x:Name="BtnBrowse" Grid.Column="1" Content="Browse..." Style="{StaticResource SetupButton}" Click="BtnBrowse_Click"/>
                 </Grid>
 
-                <TextBlock Text="Επιλογές" FontSize="12.5" FontWeight="SemiBold" Foreground="#CBD5E1" Margin="0,0,0,8"/>
-                <CheckBox x:Name="ChkStartMenu" Content="Δημιουργία συντόμευσης στο Μενού Έναρξης (Start Menu)" IsChecked="True"/>
-                <CheckBox x:Name="ChkDesktop" Content="Δημιουργία συντόμευσης στην Επιφάνεια Εργασίας (Desktop)" IsChecked="True"/>
-                <CheckBox x:Name="ChkWeekly" Content="Ενεργοποίηση εβδομαδιαίας ειδοποίησης (Task Scheduler • 0 MB RAM)" IsChecked="False"/>
-                <CheckBox x:Name="ChkLaunch" Content="Εκκίνηση του WinPulse μετά την εγκατάσταση" IsChecked="True"/>
+                <TextBlock x:Name="LblOptions" Text="Options" FontSize="12.5" FontWeight="SemiBold" Foreground="#CBD5E1" Margin="0,0,0,8"/>
+                <CheckBox x:Name="ChkStartMenu" Content="Create Start Menu shortcut" IsChecked="True"/>
+                <CheckBox x:Name="ChkDesktop" Content="Create Desktop shortcut" IsChecked="True"/>
+                <CheckBox x:Name="ChkWeekly" Content="Enable weekly update notifications (Task Scheduler • 0 MB RAM)" IsChecked="False"/>
+                <CheckBox x:Name="ChkLaunch" Content="Launch WinPulse after installation" IsChecked="True"/>
 
                 <Border Background="#1E293B" CornerRadius="7" Padding="10,8" Margin="0,6,0,0">
-                    <TextBlock Text="✓ Χωρίς δικαιώματα Admin • Κανονική απεγκατάσταση από Ρυθμίσεις Windows → Εφαρμογές • Μέγεθος &lt; 0,5 MB"
+                    <TextBlock x:Name="TxtFootNote" Text="✓ No Admin required • Clean uninstall via Windows Settings → Apps • Works on Windows 10/11 &amp; IoT LTSC"
                                FontSize="11.5" Foreground="#94A3B8" TextWrapping="Wrap"/>
                 </Border>
             </StackPanel>
@@ -59,7 +69,7 @@
 
         <!-- PROGRESS -->
         <StackPanel Grid.Row="2" Margin="0,14,0,12">
-            <TextBlock x:Name="TxtProgress" Text="Έτοιμο για εγκατάσταση." FontSize="12" Foreground="#94A3B8" Margin="0,0,0,6"/>
+            <TextBlock x:Name="TxtProgress" Text="Ready to install." FontSize="12" Foreground="#94A3B8" Margin="0,0,0,6"/>
             <ProgressBar x:Name="ProgressBar" Height="7" Minimum="0" Maximum="100" Value="0"
                          Background="#1E293B" Foreground="#3B82F6" BorderThickness="0"/>
         </StackPanel>
@@ -72,13 +82,13 @@
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
 
-            <Button x:Name="BtnUninstall" Grid.Column="0" Content="Απεγκατάσταση" Style="{StaticResource SetupButton}"
+            <Button x:Name="BtnUninstall" Grid.Column="0" Content="Uninstall" Style="{StaticResource SetupButton}"
                     HorizontalAlignment="Left" Visibility="Collapsed" Click="BtnUninstall_Click"/>
 
-            <Button x:Name="BtnCancel" Grid.Column="1" Content="Ακύρωση" Style="{StaticResource SetupButton}"
+            <Button x:Name="BtnCancel" Grid.Column="1" Content="Cancel" Style="{StaticResource SetupButton}"
                     Margin="0,0,8,0" Click="BtnCancel_Click"/>
 
-            <Button x:Name="BtnInstall" Grid.Column="2" Content="Εγκατάσταση" Style="{StaticResource PrimarySetupButton}"
+            <Button x:Name="BtnInstall" Grid.Column="2" Content="Install" Style="{StaticResource PrimarySetupButton}"
                     MinWidth="130" Click="BtnInstall_Click"/>
         </Grid>
     </Grid>

@@ -21,9 +21,9 @@ public static class UpdaterService
         foreach (var item in list)
         {
             ct.ThrowIfCancellationRequested();
-            onProgress?.Invoke(current, total, $"Ενημέρωση ({current + 1}/{total}): {item.Name}...");
-            item.Status = "Ενημέρωση...";
-            onLog?.Invoke($"\n▶ [{item.SourceBadge}] ({current + 1}/{total}) Ενημέρωση: {item.Name} ({item.CurrentVersion} → {item.AvailableVersion})");
+            onProgress?.Invoke(current, total, Loc.T($"Ενημέρωση ({current + 1}/{total}): {item.Name}...", $"Updating ({current + 1}/{total}): {item.Name}..."));
+            item.Status = Loc.T("Ενημέρωση...", "Updating...");
+            onLog?.Invoke($"\n▶ [{item.SourceBadge}] ({current + 1}/{total}) {Loc.T("Ενημέρωση", "Updating")}: {item.Name} ({item.CurrentVersion} → {item.AvailableVersion})");
 
             CommandResult res;
             try
@@ -66,32 +66,32 @@ public static class UpdaterService
 
                 if (res.ExitCode == 0)
                 {
-                    item.Status = "Ενημερώθηκε ✓";
+                    item.Status = Loc.T("Ενημερώθηκε ✓", "Updated ✓");
                     item.IsSelected = false;
                     ok++;
-                    onLog?.Invoke($"✓ Ολοκληρώθηκε: {item.Name}");
+                    onLog?.Invoke($"✓ {Loc.T("Ολοκληρώθηκε", "Completed")}: {item.Name}");
                 }
                 else
                 {
-                    item.Status = $"Απέτυχε (code {res.ExitCode})";
+                    item.Status = Loc.T($"Απέτυχε (code {res.ExitCode})", $"Failed (code {res.ExitCode})");
                     fail++;
-                    onLog?.Invoke($"✗ Απέτυχε: {item.Name} (ExitCode={res.ExitCode})");
+                    onLog?.Invoke($"✗ {Loc.T("Απέτυχε", "Failed")}: {item.Name} (ExitCode={res.ExitCode})");
                 }
             }
             catch (OperationCanceledException)
             {
-                item.Status = "Ακυρώθηκε";
+                item.Status = Loc.T("Ακυρώθηκε", "Canceled");
                 throw;
             }
             catch (Exception ex)
             {
-                item.Status = $"Σφάλμα: {ex.Message}";
+                item.Status = $"{Loc.T("Σφάλμα", "Error")}: {ex.Message}";
                 fail++;
-                onLog?.Invoke($"✗ Σφάλμα σε {item.Name}: {ex.Message}");
+                onLog?.Invoke($"✗ {Loc.T("Σφάλμα σε", "Error in")} {item.Name}: {ex.Message}");
             }
 
             current++;
-            onProgress?.Invoke(current, total, $"Ολοκληρώθηκαν {current}/{total} ενημερώσεις");
+            onProgress?.Invoke(current, total, Loc.T($"Ολοκληρώθηκαν {current}/{total} ενημερώσεις", $"Completed {current}/{total} updates"));
         }
 
         return (ok, fail);

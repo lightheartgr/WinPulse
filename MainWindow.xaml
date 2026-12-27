@@ -1,9 +1,9 @@
 <Window x:Class="WinPulse.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="WinPulse — Ελαφρύς Διαχειριστής Ενημερώσεων &amp; Συντήρησης"
-        Width="1120" Height="740"
-        MinWidth="920" MinHeight="600"
+        Title="WinPulse"
+        Width="1140" Height="750"
+        MinWidth="940" MinHeight="620"
         WindowStartupLocation="CenterScreen"
         Background="#0B1120"
         Foreground="#F8FAFC"
@@ -14,8 +14,8 @@
             <RowDefinition Height="Auto"/> <!-- Header -->
             <RowDefinition Height="Auto"/> <!-- KPI Strip -->
             <RowDefinition Height="*"/>    <!-- Tabs -->
-            <RowDefinition Height="Auto"/> <!-- Collapsible Log Drawer -->
-            <RowDefinition Height="Auto"/> <!-- Status Bar -->
+            <RowDefinition Height="Auto"/> <!-- Progress Panel -->
+            <RowDefinition Height="Auto"/> <!-- Log Drawer + Status Bar -->
         </Grid.RowDefinitions>
 
         <!-- HEADER -->
@@ -33,27 +33,32 @@
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="WinPulse" FontSize="20" FontWeight="Bold" Foreground="#F8FAFC"/>
                         <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="5" Padding="6,1" Margin="10,0,0,0" VerticalAlignment="Center">
-                            <TextBlock Text="v1.2 • Native" FontSize="11" Foreground="#94A3B8"/>
+                            <TextBlock Text="v1.3 • Native" FontSize="11" Foreground="#94A3B8"/>
                         </Border>
                     </StackPanel>
-                    <TextBlock Text="WinGet • MS Store • Chocolatey • npm • pip • cargo • Registry • Καθαρισμός"
+                    <TextBlock x:Name="TxtSubtitle" Text="WinGet • MS Store • Chocolatey • npm • pip • cargo • Registry • Cleanup"
                                FontSize="12" Foreground="#94A3B8" Margin="0,1,0,0"/>
                 </StackPanel>
             </StackPanel>
 
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button x:Name="BtnLang" Style="{StaticResource ModernButton}" Margin="0,0,8,0"
+                        Click="BtnLang_Click" ToolTip="Switch language (Greek / English)">
+                    <TextBlock x:Name="TxtLangBtn" Text="🌐 EN"/>
+                </Button>
+
                 <Button x:Name="BtnAdmin" Style="{StaticResource ModernButton}" Margin="0,0,8,0"
-                        Click="BtnAdmin_Click" ToolTip="Επανεκκίνηση με δικαιώματα Administrator για Choco/Windows Temp/SFC">
-                    <TextBlock x:Name="TxtAdminStatus" Text="🛡 Εκκίνηση ως Admin"/>
+                        Click="BtnAdmin_Click">
+                    <TextBlock x:Name="TxtAdminStatus" Text="🛡 Admin"/>
                 </Button>
 
                 <Button x:Name="BtnScheduler" Style="{StaticResource ModernButton}" Margin="0,0,8,0"
-                        Click="BtnScheduler_Click" ToolTip="Εβδομαδιαίος έλεγχος μέσω Windows Task Scheduler (0 MB RAM στο background)">
-                    <TextBlock x:Name="TxtSchedulerStatus" Text="🔔 Εβδομαδιαία Ειδοποίηση: ..."/>
+                        Click="BtnScheduler_Click">
+                    <TextBlock x:Name="TxtSchedulerStatus" Text="🔔 Weekly: ..."/>
                 </Button>
 
                 <Button x:Name="BtnScan" Style="{StaticResource PrimaryButton}" Click="BtnScan_Click">
-                    <TextBlock x:Name="TxtScanBtn" Text="↻ Σάρωση Όλων"/>
+                    <TextBlock x:Name="TxtScanBtn" Text="↻ Scan All"/>
                 </Button>
             </StackPanel>
         </Grid>
@@ -62,15 +67,15 @@
         <UniformGrid Grid.Row="1" Columns="4" Margin="0,0,0,14">
             <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="10" Padding="14,10" Margin="0,0,8,0">
                 <StackPanel>
-                    <TextBlock Text="ΔΙΑΘΕΣΙΜΕΣ ΕΝΗΜΕΡΩΣΕΙΣ" FontSize="10.5" FontWeight="SemiBold" Foreground="#94A3B8"/>
+                    <TextBlock x:Name="LblKpiUpdates" Text="AVAILABLE UPDATES" FontSize="10.5" FontWeight="SemiBold" Foreground="#94A3B8"/>
                     <TextBlock x:Name="KpiUpdates" Text="—" FontSize="24" FontWeight="Bold" Foreground="#38BDF8" Margin="0,2,0,0"/>
-                    <TextBlock x:Name="KpiUpdatesSub" Text="Αναμονή σάρωσης..." FontSize="11.5" Foreground="#64748B"/>
+                    <TextBlock x:Name="KpiUpdatesSub" Text="..." FontSize="11.5" Foreground="#64748B"/>
                 </StackPanel>
             </Border>
 
             <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="10" Padding="14,10" Margin="4,0,4,0">
                 <StackPanel>
-                    <TextBlock Text="ΕΓΚΑΤΕΣΤΗΜΕΝΑ ΠΡΟΓΡΑΜΜΑΤΑ" FontSize="10.5" FontWeight="SemiBold" Foreground="#94A3B8"/>
+                    <TextBlock x:Name="LblKpiInstalled" Text="INSTALLED APPS" FontSize="10.5" FontWeight="SemiBold" Foreground="#94A3B8"/>
                     <TextBlock x:Name="KpiInstalled" Text="—" FontSize="24" FontWeight="Bold" Foreground="#F8FAFC" Margin="0,2,0,0"/>
                     <TextBlock x:Name="KpiInstalledSub" Text="Registry + Managers" FontSize="11.5" Foreground="#64748B"/>
                 </StackPanel>
@@ -78,17 +83,17 @@
 
             <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="10" Padding="14,10" Margin="4,0,4,0">
                 <StackPanel>
-                    <TextBlock Text="ΠΡΟΤΑΣΕΙΣ ΔΙΟΡΘΩΣΗΣ" FontSize="10.5" FontWeight="SemiBold" Foreground="#94A3B8"/>
+                    <TextBlock x:Name="LblKpiDiagnostics" Text="FIX SUGGESTIONS" FontSize="10.5" FontWeight="SemiBold" Foreground="#94A3B8"/>
                     <TextBlock x:Name="KpiDiagnostics" Text="—" FontSize="24" FontWeight="Bold" Foreground="#FBBF24" Margin="0,2,0,0"/>
-                    <TextBlock x:Name="KpiDiagnosticsSub" Text="Έλεγχος υγείας" FontSize="11.5" Foreground="#64748B"/>
+                    <TextBlock x:Name="KpiDiagnosticsSub" Text="..." FontSize="11.5" Foreground="#64748B"/>
                 </StackPanel>
             </Border>
 
             <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="10" Padding="14,10" Margin="8,0,0,0">
                 <StackPanel>
-                    <TextBlock Text="ΧΩΡΟΣ ΓΙΑ ΚΑΘΑΡΙΣΜΟ" FontSize="10.5" FontWeight="SemiBold" Foreground="#94A3B8"/>
+                    <TextBlock x:Name="LblKpiCleanup" Text="RECLAIMABLE SPACE" FontSize="10.5" FontWeight="SemiBold" Foreground="#94A3B8"/>
                     <TextBlock x:Name="KpiCleanup" Text="—" FontSize="24" FontWeight="Bold" Foreground="#34D399" Margin="0,2,0,0"/>
-                    <TextBlock x:Name="KpiCleanupSub" Text="Ασφαλής προεπισκόπηση" FontSize="11.5" Foreground="#64748B"/>
+                    <TextBlock x:Name="KpiCleanupSub" Text="..." FontSize="11.5" Foreground="#64748B"/>
                 </StackPanel>
             </Border>
         </UniformGrid>
@@ -97,7 +102,7 @@
         <TabControl x:Name="MainTabs" Grid.Row="2" Background="Transparent" BorderThickness="0">
 
             <!-- TAB 1: UPDATES -->
-            <TabItem x:Name="TabUpdates" Header="⬆ Ενημερώσεις">
+            <TabItem x:Name="TabUpdates" Header="⬆ Updates">
                 <Border Background="#111827" BorderBrush="#334155" BorderThickness="1" CornerRadius="0,10,10,10" Padding="14">
                     <Grid>
                         <Grid.RowDefinitions>
@@ -105,7 +110,6 @@
                             <RowDefinition Height="*"/>
                         </Grid.RowDefinitions>
 
-                        <!-- Toolbar -->
                         <Grid Grid.Row="0" Margin="0,0,0,10">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
@@ -113,13 +117,13 @@
                             </Grid.ColumnDefinitions>
 
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <Button Content="Επιλογή Όλων" Style="{StaticResource SmallActionButton}" Margin="0,0,6,0" Click="BtnSelectAllUpdates_Click"/>
-                                <Button Content="Αποεπιλογή" Style="{StaticResource SmallActionButton}" Margin="0,0,12,0" Click="BtnDeselectAllUpdates_Click"/>
-                                <CheckBox x:Name="ChkShowUnknown" Content="Εμφάνιση Unknown εκδόσεων" IsChecked="True"
+                                <Button x:Name="BtnSelectAllUpdates" Content="Select All" Style="{StaticResource SmallActionButton}" Margin="0,0,6,0" Click="BtnSelectAllUpdates_Click"/>
+                                <Button x:Name="BtnDeselectAllUpdates" Content="Deselect" Style="{StaticResource SmallActionButton}" Margin="0,0,12,0" Click="BtnDeselectAllUpdates_Click"/>
+                                <CheckBox x:Name="ChkShowUnknown" Content="Show Unknown versions" IsChecked="True"
                                           Checked="UpdatesFilterChanged" Unchecked="UpdatesFilterChanged" Margin="0,0,12,0"/>
                                 <ComboBox x:Name="CmbSourceFilter" Width="135" SelectedIndex="0" SelectionChanged="UpdatesFilterChanged"
                                           VerticalContentAlignment="Center">
-                                    <ComboBoxItem Content="Όλες οι πηγές"/>
+                                    <ComboBoxItem x:Name="CmbSrcAll" Content="All sources"/>
                                     <ComboBoxItem Content="WinGet"/>
                                     <ComboBoxItem Content="MS Store"/>
                                     <ComboBoxItem Content="Choco"/>
@@ -129,11 +133,10 @@
                                 </ComboBox>
                             </StackPanel>
 
-                            <Button x:Name="BtnRunUpdates" Grid.Column="1" Content="⬆ Ενημέρωση Επιλεγμένων"
+                            <Button x:Name="BtnRunUpdates" Grid.Column="1" Content="⬆ Update Selected"
                                     Style="{StaticResource SuccessButton}" Click="BtnRunUpdates_Click"/>
                         </Grid>
 
-                        <!-- Updates List -->
                         <ListBox x:Name="UpdatesList" Grid.Row="1" Background="Transparent" BorderThickness="0"
                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch">
                             <ListBox.ItemContainerStyle>
@@ -191,7 +194,6 @@
                                                        FontSize="12" Foreground="#CBD5E1" TextTrimming="CharacterEllipsis"/>
 
                                             <Button Grid.Column="7" Content="Pin" Style="{StaticResource SmallActionButton}"
-                                                    ToolTip="Καρφίτσωμα στο WinGet ώστε να μην ξαναεμφανίζεται"
                                                     Click="BtnPinUpdate_Click" Tag="{Binding}"/>
                                         </Grid>
                                     </Border>
@@ -203,7 +205,7 @@
             </TabItem>
 
             <!-- TAB 2: ALL INSTALLED PROGRAMS -->
-            <TabItem x:Name="TabInstalled" Header="📦 Όλα τα Προγράμματα">
+            <TabItem x:Name="TabInstalled" Header="📦 All Apps">
                 <Border Background="#111827" BorderBrush="#334155" BorderThickness="1" CornerRadius="0,10,10,10" Padding="14">
                     <Grid>
                         <Grid.RowDefinitions>
@@ -219,26 +221,23 @@
                             </Grid.ColumnDefinitions>
 
                             <Grid Grid.Column="0">
-                                <TextBox x:Name="TxtAppSearch" Style="{StaticResource DarkTextBox}"
-                                         TextChanged="AppsFilterChanged" ToolTip="Αναζήτηση με όνομα ή εκδότη"/>
-                                <TextBlock x:Name="TxtAppSearchPlaceholder" Text="🔍 Αναζήτηση προγράμματος ή εκδότη..."
+                                <TextBox x:Name="TxtAppSearch" Style="{StaticResource DarkTextBox}" TextChanged="AppsFilterChanged"/>
+                                <TextBlock x:Name="TxtAppSearchPlaceholder" Text="🔍 Search app or publisher..."
                                            Foreground="#64748B" FontSize="12.5" Margin="12,0,0,0"
                                            VerticalAlignment="Center" IsHitTestVisible="False"/>
                             </Grid>
 
                             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
-                                <CheckBox x:Name="ChkUnmanagedOnly" Content="Μόνο χωρίς Manager"
+                                <CheckBox x:Name="ChkUnmanagedOnly" Content="Unmanaged only"
                                           Checked="AppsFilterChanged" Unchecked="AppsFilterChanged" Margin="0,0,14,0"/>
-                                <CheckBox x:Name="ChkOrphanedOnly" Content="Μόνο ορφανά"
+                                <CheckBox x:Name="ChkOrphanedOnly" Content="Orphaned only"
                                           Checked="AppsFilterChanged" Unchecked="AppsFilterChanged"/>
                             </StackPanel>
 
                             <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                                <Button Content="💾 Backup λίστας" Style="{StaticResource SmallActionButton}" Margin="0,0,6,0"
-                                        ToolTip="Εξαγωγή λίστας εφαρμογών σε JSON (για εύκολη επαναφορά μετά από format)"
+                                <Button x:Name="BtnExportApps" Content="💾 Backup" Style="{StaticResource SmallActionButton}" Margin="0,0,6,0"
                                         Click="BtnExportApps_Click"/>
-                                <Button Content="📥 Επαναφορά" Style="{StaticResource SmallActionButton}"
-                                        ToolTip="Εισαγωγή &amp; εγκατάσταση εφαρμογών από αρχείο JSON"
+                                <Button x:Name="BtnImportApps" Content="📥 Restore" Style="{StaticResource SmallActionButton}"
                                         Click="BtnImportApps_Click"/>
                             </StackPanel>
                         </Grid>
@@ -275,7 +274,7 @@
 
                                             <Border Grid.Column="0" Background="{Binding BadgeColor}" CornerRadius="5"
                                                     Padding="7,2" HorizontalAlignment="Left" VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding ManagerTag}" FontSize="11" FontWeight="Bold" Foreground="White"/>
+                                                <TextBlock Text="{Binding ManagerDisplay}" FontSize="11" FontWeight="Bold" Foreground="White"/>
                                             </Border>
 
                                             <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="6,0,10,0">
@@ -293,7 +292,7 @@
                                             <TextBlock Grid.Column="3" Text="{Binding SizeDisplay}" VerticalAlignment="Center"
                                                        FontSize="12" Foreground="#94A3B8"/>
 
-                                            <Button Grid.Column="4" Content="🔍 Εύρεση στο WinGet" Style="{StaticResource SmallActionButton}"
+                                            <Button Grid.Column="4" Content="🔍 WinGet" Style="{StaticResource SmallActionButton}"
                                                     Click="BtnMatchWinGet_Click" Tag="{Binding}"/>
                                         </Grid>
                                     </Border>
@@ -305,7 +304,7 @@
             </TabItem>
 
             <!-- TAB 3: DIAGNOSTICS & FIXES -->
-            <TabItem x:Name="TabDiagnostics" Header="🛠 Διορθώσεις">
+            <TabItem x:Name="TabDiagnostics" Header="🛠 Fixes">
                 <Border Background="#111827" BorderBrush="#334155" BorderThickness="1" CornerRadius="0,10,10,10" Padding="14">
                     <ListBox x:Name="DiagnosticsList" Background="Transparent" BorderThickness="0"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch">
@@ -342,7 +341,7 @@
                                             </StackPanel>
                                             <TextBlock Text="{Binding Description}" FontSize="12.5" Foreground="#CBD5E1" TextWrapping="Wrap" Margin="0,2,0,3"/>
                                             <TextBlock FontSize="12" Foreground="#94A3B8" TextWrapping="Wrap">
-                                                <Run Text="Πρόταση: " FontWeight="SemiBold" Foreground="#38BDF8"/>
+                                                <Run Text="{Binding RecommendationPrefix, Mode=OneWay}" FontWeight="SemiBold" Foreground="#38BDF8"/>
                                                 <Run Text="{Binding Recommendation}"/>
                                             </TextBlock>
                                         </StackPanel>
@@ -363,7 +362,7 @@
             </TabItem>
 
             <!-- TAB 4: SAFE CLEANUP -->
-            <TabItem x:Name="TabCleanup" Header="🧹 Καθαρισμός">
+            <TabItem x:Name="TabCleanup" Header="🧹 Cleanup">
                 <Border Background="#111827" BorderBrush="#334155" BorderThickness="1" CornerRadius="0,10,10,10" Padding="14">
                     <Grid>
                         <Grid.RowDefinitions>
@@ -378,12 +377,12 @@
                             </Grid.ColumnDefinitions>
 
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <Button Content="Επιλογή Ασφαλών" Style="{StaticResource SmallActionButton}" Margin="0,0,8,0" Click="BtnSelectSafeCleanup_Click"/>
-                                <TextBlock x:Name="TxtSelectedCleanupSize" Text="Επιλεγμένα: 0 MB" FontSize="13" FontWeight="SemiBold"
+                                <Button x:Name="BtnSelectSafeCleanup" Content="Select Safe" Style="{StaticResource SmallActionButton}" Margin="0,0,8,0" Click="BtnSelectSafeCleanup_Click"/>
+                                <TextBlock x:Name="TxtSelectedCleanupSize" Text="Selected: 0 MB" FontSize="13" FontWeight="SemiBold"
                                            Foreground="#34D399" VerticalAlignment="Center" Margin="6,0,0,0"/>
                             </StackPanel>
 
-                            <Button x:Name="BtnRunCleanup" Grid.Column="1" Content="🧹 Καθαρισμός Επιλεγμένων"
+                            <Button x:Name="BtnRunCleanup" Grid.Column="1" Content="🧹 Clean Selected"
                                     Style="{StaticResource SuccessButton}" Click="BtnRunCleanup_Click"/>
                         </Grid>
 
@@ -411,9 +410,9 @@
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="Auto"/>
                                                 <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="125"/>
+                                                <ColumnDefinition Width="130"/>
                                                 <ColumnDefinition Width="105"/>
-                                                <ColumnDefinition Width="160"/>
+                                                <ColumnDefinition Width="165"/>
                                             </Grid.ColumnDefinitions>
 
                                             <CheckBox Grid.Column="0" IsChecked="{Binding IsSelected, Mode=TwoWay}"
@@ -442,8 +441,9 @@
                     </Grid>
                 </Border>
             </TabItem>
+
             <!-- TAB 5: STORE, GAMING RUNTIMES & ESSENTIALS -->
-            <TabItem x:Name="TabEssentials" Header="🎮 Πακέτα &amp; Store">
+            <TabItem x:Name="TabEssentials" Header="🎮 Essentials &amp; Store">
                 <Border Background="#111827" BorderBrush="#334155" BorderThickness="1" CornerRadius="0,10,10,10" Padding="14">
                     <Grid>
                         <Grid.RowDefinitions>
@@ -458,27 +458,26 @@
                             </Grid.ColumnDefinitions>
 
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <Button Content="☑ Όλα όσα λείπουν" Style="{StaticResource PrimaryButton}"
+                                <Button x:Name="BtnSelectAllMissing" Content="☑ Select All Missing" Style="{StaticResource PrimaryButton}"
                                         Padding="11,5" FontSize="12" Margin="0,0,6,0"
-                                        ToolTip="Επιλέγει όλα τα πακέτα που δεν είναι εγκατεστημένα (στην τρέχουσα προβολή)"
                                         Click="BtnSelectAllMissingEssentials_Click"/>
-                                <Button Content="🎮 Gaming (όσα λείπουν)" Style="{StaticResource SmallActionButton}"
+                                <Button x:Name="BtnSelectGaming" Content="🎮 Gaming (Missing)" Style="{StaticResource SmallActionButton}"
                                         Margin="0,0,6,0" Click="BtnSelectGamingAio_Click"/>
-                                <Button Content="🎬 Codecs" Style="{StaticResource SmallActionButton}"
+                                <Button x:Name="BtnSelectCodecs" Content="🎬 Codecs" Style="{StaticResource SmallActionButton}"
                                         Margin="0,0,6,0" Click="BtnSelectMissingCodecs_Click"/>
-                                <Button Content="Αποεπιλογή" Style="{StaticResource SmallActionButton}"
+                                <Button x:Name="BtnDeselectEssentials" Content="Deselect" Style="{StaticResource SmallActionButton}"
                                         Margin="0,0,10,0" Click="BtnDeselectEssentials_Click"/>
-                                <ComboBox x:Name="CmbEssentialFilter" Width="145" SelectedIndex="0"
+                                <ComboBox x:Name="CmbEssentialFilter" Width="150" SelectedIndex="0"
                                           SelectionChanged="EssentialsFilterChanged" VerticalContentAlignment="Center">
-                                    <ComboBoxItem Content="Όλες οι κατηγορίες"/>
-                                    <ComboBoxItem Content="Σύστημα / Store"/>
+                                    <ComboBoxItem x:Name="CmbEssAll" Content="All categories"/>
+                                    <ComboBoxItem x:Name="CmbEssSystem" Content="System / Store"/>
                                     <ComboBoxItem Content="Gaming Runtime"/>
                                     <ComboBoxItem Content="Codec"/>
-                                    <ComboBoxItem Content="Εργαλείο"/>
+                                    <ComboBoxItem x:Name="CmbEssUtil" Content="Utility"/>
                                 </ComboBox>
                             </StackPanel>
 
-                            <Button x:Name="BtnInstallEssentials" Grid.Column="1" Content="⬇ Εγκατάσταση Επιλεγμένων"
+                            <Button x:Name="BtnInstallEssentials" Grid.Column="1" Content="⬇ Install Selected"
                                     Style="{StaticResource SuccessButton}" Click="BtnInstallEssentials_Click"/>
                         </Grid>
 
@@ -505,7 +504,7 @@
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="Auto"/>
-                                                <ColumnDefinition Width="120"/>
+                                                <ColumnDefinition Width="125"/>
                                                 <ColumnDefinition Width="*"/>
                                                 <ColumnDefinition Width="130"/>
                                                 <ColumnDefinition Width="145"/>
@@ -538,7 +537,7 @@
             </TabItem>
         </TabControl>
 
-        <!-- OPERATION PROGRESS PANEL (visible during install/update/cleanup/scan) -->
+        <!-- OPERATION PROGRESS PANEL -->
         <Border x:Name="ProgressPanel" Grid.Row="3" Visibility="Collapsed"
                 Background="#1E293B" BorderBrush="#3B82F6" BorderThickness="1" CornerRadius="8"
                 Margin="0,10,0,0" Padding="12,8">
@@ -552,7 +551,7 @@
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-                    <TextBlock x:Name="TxtProgressAction" Text="Εκτέλεση..." FontSize="12.5" FontWeight="SemiBold" Foreground="#F8FAFC"/>
+                    <TextBlock x:Name="TxtProgressAction" Text="..." FontSize="12.5" FontWeight="SemiBold" Foreground="#F8FAFC"/>
                     <TextBlock x:Name="TxtProgressPercent" Grid.Column="1" Text="" FontSize="12.5" FontWeight="Bold" Foreground="#38BDF8"/>
                 </Grid>
                 <ProgressBar x:Name="ProgressBar" Grid.Row="1" Height="9" Minimum="0" Maximum="100" Value="0"
@@ -570,7 +569,6 @@
                          VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" TextWrapping="Wrap"/>
             </Border>
 
-            <!-- STATUS BAR -->
             <Grid Margin="0,10,0,0">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
@@ -578,7 +576,7 @@
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
 
-                <TextBlock x:Name="TxtStatus" Text="Έτοιμο. Εκκίνηση πρώτης σάρωσης..." FontSize="12.5" Foreground="#94A3B8" VerticalAlignment="Center"/>
+                <TextBlock x:Name="TxtStatus" Text="..." FontSize="12.5" Foreground="#94A3B8" VerticalAlignment="Center"/>
 
                 <TextBlock x:Name="TxtManagers" Grid.Column="1" FontSize="11.5" Foreground="#64748B" VerticalAlignment="Center" Margin="0,0,14,0"/>
 

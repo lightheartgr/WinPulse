@@ -36,94 +36,94 @@ public static class CleanupService
             new()
             {
                 Id = "winget-cache",
-                Name = "Προσωρινοί Installers του WinGet",
-                Description = "Παλιά αρχεία .exe/.msi που κατέβασε το WinGet και ξέμειναν στο Temp.",
+                Name = Loc.T("Προσωρινοί Installers του WinGet", "WinGet Temp Installers"),
+                Description = Loc.T("Παλιά αρχεία .exe/.msi που κατέβασε το WinGet και ξέμειναν στο Temp.", "Leftover .exe/.msi installers downloaded by WinGet in Temp."),
                 Paths = [Path.Combine(temp, "WinGet"), Path.Combine(localAppData, "Packages", "Microsoft.DesktopAppInstaller_8wekyb3d8bbwe", "TempState")],
-                SafetyTag = "Πολύ ασφαλές",
+                SafetyTag = Loc.T("Πολύ ασφαλές", "Very Safe"),
                 IsSelected = true
             },
             new()
             {
                 Id = "user-temp",
-                Name = "Προσωρινά αρχεία χρήστη (%TEMP%)",
-                Description = "Προσωρινά αρχεία εφαρμογών (όσα χρησιμοποιούνται αυτή τη στιγμή παραλείπονται αυτόματα).",
+                Name = Loc.T("Προσωρινά αρχεία χρήστη (%TEMP%)", "User Temporary Files (%TEMP%)"),
+                Description = Loc.T("Προσωρινά αρχεία εφαρμογών (όσα χρησιμοποιούνται αυτή τη στιγμή παραλείπονται αυτόματα).", "App temporary files (in-use files are skipped automatically)."),
                 Paths = [temp],
-                SafetyTag = "Ασφαλές",
+                SafetyTag = Loc.T("Ασφαλές", "Safe"),
                 IsSelected = true
             },
             new()
             {
                 Id = "choco-cache",
-                Name = "Cache & Logs του Chocolatey",
-                Description = "Προσωρινά πακέτα λήψης και παλιά logs του Chocolatey.",
+                Name = Loc.T("Cache & Logs του Chocolatey", "Chocolatey Cache & Logs"),
+                Description = Loc.T("Προσωρινά πακέτα λήψης και παλιά logs του Chocolatey.", "Temporary Chocolatey downloads and old log files."),
                 Paths = [Path.Combine(temp, "chocolatey"), Path.Combine(progData, "chocolatey", "logs")],
-                SafetyTag = "Ασφαλές",
+                SafetyTag = Loc.T("Ασφαλές", "Safe"),
                 IsSelected = true
             },
             new()
             {
                 Id = "crash-dumps",
-                Name = "Windows Crash Dumps & Error Reports",
-                Description = "Αναφορές σφαλμάτων και dumps εφαρμογών που έχουν κρασάρει στο παρελθόν.",
+                Name = Loc.T("Windows Crash Dumps & Error Reports", "Windows Crash Dumps & Error Reports"),
+                Description = Loc.T("Αναφορές σφαλμάτων και dumps εφαρμογών που έχουν κρασάρει στο παρελθόν.", "Old Windows Error Reporting archives and app crash dumps."),
                 Paths = [Path.Combine(localAppData, "CrashDumps"), Path.Combine(progData, "Microsoft", "Windows", "WER", "ReportArchive"), Path.Combine(progData, "Microsoft", "Windows", "WER", "ReportQueue")],
-                SafetyTag = "Ασφαλές",
+                SafetyTag = Loc.T("Ασφαλές", "Safe"),
                 IsSelected = true
             },
             new()
             {
                 Id = "npm-cache",
-                Name = "Cache του npm",
-                Description = "Αποθηκευμένα πακέτα του npm cache (_cacache). Καθαρίζεται με ασφάλεια.",
+                Name = Loc.T("Cache του npm", "npm Cache"),
+                Description = Loc.T("Αποθηκευμένα πακέτα του npm cache (_cacache). Καθαρίζεται με ασφάλεια.", "Cached npm packages (_cacache). Safe to clean."),
                 Paths = [Path.Combine(localAppData, "npm-cache")],
                 Kind = CleanupKind.NpmCacheClean,
-                SafetyTag = "Ασφαλές (Dev)",
+                SafetyTag = Loc.T("Ασφαλές (Dev)", "Safe (Dev)"),
                 IsSelected = false
             },
             new()
             {
                 Id = "pip-cache",
-                Name = "Cache του Python pip",
-                Description = "Αποθηκευμένα wheels/packages της Python στο pip cache.",
+                Name = Loc.T("Cache του Python pip", "Python pip Cache"),
+                Description = Loc.T("Αποθηκευμένα wheels/packages της Python στο pip cache.", "Cached Python wheels and downloaded packages."),
                 Paths = [Path.Combine(localAppData, "pip", "cache")],
                 Kind = CleanupKind.PipCachePurge,
-                SafetyTag = "Ασφαλές (Dev)",
+                SafetyTag = Loc.T("Ασφαλές (Dev)", "Safe (Dev)"),
                 IsSelected = false
             },
             new()
             {
                 Id = "windows-temp",
-                Name = "Προσωρινά αρχεία Windows (C:\\Windows\\Temp)",
-                Description = "Προσωρινά αρχεία συστήματος. Χρειάζεται δικαιώματα Administrator για πλήρη καθαρισμό.",
+                Name = Loc.T("Προσωρινά αρχεία Windows (C:\\Windows\\Temp)", "Windows Temp (C:\\Windows\\Temp)"),
+                Description = Loc.T("Προσωρινά αρχεία συστήματος. Χρειάζεται δικαιώματα Administrator για πλήρη καθαρισμό.", "System temp files. Needs Administrator for full cleanup."),
                 Paths = [Path.Combine(winDir, "Temp")],
                 RequiresAdmin = true,
-                SafetyTag = "Χρειάζεται Admin",
+                SafetyTag = Loc.T("Χρειάζεται Admin", "Needs Admin"),
                 IsSelected = false
             },
             new()
             {
                 Id = "delivery-opt",
                 Name = "Windows Delivery Optimization Cache",
-                Description = "Παλιά κομμάτια ενημερώσεων των Windows που αποθηκεύτηκαν για διανομή.",
+                Description = Loc.T("Παλιά κομμάτια ενημερώσεων των Windows που αποθηκεύτηκαν για διανομή.", "Old Windows Update peer-to-peer delivery chunks."),
                 Paths = [Path.Combine(winDir, "ServiceProfiles", "NetworkService", "AppData", "Local", "Microsoft", "Windows", "DeliveryOptimization", "Cache")],
                 RequiresAdmin = true,
-                SafetyTag = "Χρειάζεται Admin",
+                SafetyTag = Loc.T("Χρειάζεται Admin", "Needs Admin"),
                 IsSelected = false
             },
             new()
             {
                 Id = "wu-download",
                 Name = "Windows Update Download Cache",
-                Description = "Κατεβασμένα αρχεία παλιών ενημερώσεων των Windows (SoftwareDistribution\\Download).",
+                Description = Loc.T("Κατεβασμένα αρχεία παλιών ενημερώσεων των Windows (SoftwareDistribution\\Download).", "Downloaded Windows Update packages in SoftwareDistribution\\Download."),
                 Paths = [Path.Combine(winDir, "SoftwareDistribution", "Download")],
                 RequiresAdmin = true,
-                SafetyTag = "Χρειάζεται Admin",
+                SafetyTag = Loc.T("Χρειάζεται Admin", "Needs Admin"),
                 IsSelected = false
             },
             new()
             {
                 Id = "shader-cache",
                 Name = "GPU Shader Cache (DirectX / NVIDIA / AMD)",
-                Description = "Αποθηκευμένα shaders παιχνιδιών. Ο καθαρισμός βοηθά αν έχεις stuttering μετά από GPU driver update.",
+                Description = Loc.T("Αποθηκευμένα shaders παιχνιδιών. Ο καθαρισμός βοηθά αν έχεις stuttering μετά από GPU driver update.", "Cached game shaders. Cleaning helps resolve stutter after GPU driver updates."),
                 Paths =
                 [
                     Path.Combine(localAppData, "D3DSCache"),
@@ -131,16 +131,16 @@ public static class CleanupService
                     Path.Combine(localAppData, "NVIDIA", "GLCache"),
                     Path.Combine(localAppData, "AMD", "DxCache")
                 ],
-                SafetyTag = "Για Gamers (Opt-in)",
+                SafetyTag = Loc.T("Για Gamers (Opt-in)", "Gamers (Opt-in)"),
                 IsSelected = false
             },
             new()
             {
                 Id = "recycle-bin",
-                Name = "Κάδος Ανακύκλωσης (Recycle Bin)",
-                Description = "Άδειασμα των διαγραμμένων αρχείων στον Κάδο Ανακύκλωσης.",
+                Name = Loc.T("Κάδος Ανακύκλωσης (Recycle Bin)", "Recycle Bin"),
+                Description = Loc.T("Άδειασμα των διαγραμμένων αρχείων στον Κάδο Ανακύκλωσης.", "Empty deleted files in the Windows Recycle Bin."),
                 Kind = CleanupKind.RecycleBin,
-                SafetyTag = "Έλεγξε πριν αδειάσεις",
+                SafetyTag = Loc.T("Έλεγξε πριν αδειάσεις", "Review first"),
                 IsSelected = false
             }
         };

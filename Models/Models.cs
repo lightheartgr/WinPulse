@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
+using WinPulse.Services;
 
 namespace WinPulse.Models;
 
@@ -33,7 +34,7 @@ public enum PackageSource
 public class UpdateItem : ObservableObject
 {
     private bool _isSelected = true;
-    private string _status = "Διαθέσιμη";
+    private string _status = Loc.T("Διαθέσιμη", "Available");
 
     public string Name { get; set; } = string.Empty;
     public string Id { get; set; } = string.Empty;
@@ -51,7 +52,7 @@ public class UpdateItem : ObservableObject
         PackageSource.Npm => "npm",
         PackageSource.Pip => "pip",
         PackageSource.Cargo => "cargo",
-        _ => "Άλλο"
+        _ => Loc.T("Άλλο", "Other")
     };
 
     public string SourceColor => Source switch
@@ -78,7 +79,7 @@ public class UpdateItem : ObservableObject
     }
 
     public string VersionDisplay => IsUnknownVersion
-        ? "Άγνωστη (Unknown)"
+        ? Loc.T("Άγνωστη (Unknown)", "Unknown")
         : (string.IsNullOrWhiteSpace(CurrentVersion) ? "—" : CurrentVersion);
 }
 
@@ -92,11 +93,15 @@ public class InstalledAppItem : ObservableObject
     public string InstallLocation { get; set; } = string.Empty;
     public string UninstallString { get; set; } = string.Empty;
     public string RegistryKeyPath { get; set; } = string.Empty;
-    public string ManagerTag { get; set; } = "Χωρίς Manager";
+    public string ManagerTag { get; set; } = "Unmanaged";
     public string ManagerId { get; set; } = string.Empty;
-    public bool IsManaged => ManagerTag != "Χωρίς Manager";
+    public bool IsManaged => ManagerTag != "Unmanaged";
     public bool IsOrphaned { get; set; }
     public long EstimatedSizeKb { get; set; }
+
+    public string ManagerDisplay => ManagerTag == "Unmanaged"
+        ? Loc.T("Χωρίς Manager", "Unmanaged")
+        : ManagerTag;
 
     public string SizeDisplay => EstimatedSizeKb <= 0
         ? "—"
@@ -148,24 +153,25 @@ public enum DiagnosticFixKind
 
 public class DiagnosticItem : ObservableObject
 {
-    private string _status = "Εκκρεμεί";
+    private string _status = Loc.T("Εκκρεμεί", "Pending");
 
     public string Title { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;
     public string Recommendation { get; set; } = string.Empty;
     public DiagnosticSeverity Severity { get; set; } = DiagnosticSeverity.Info;
     public DiagnosticFixKind FixKind { get; set; } = DiagnosticFixKind.None;
-    public string ActionLabel { get; set; } = "Εκτέλεση";
+    public string ActionLabel { get; set; } = Loc.T("Εκτέλεση", "Run");
     public bool RequiresAdmin { get; set; }
     public List<string> TargetIds { get; set; } = new();
 
     public bool HasAction => FixKind != DiagnosticFixKind.None;
+    public string RecommendationPrefix => Loc.T("Πρόταση: ", "Suggestion: ");
 
     public string SeverityBadge => Severity switch
     {
-        DiagnosticSeverity.Critical => "Σημαντικό",
-        DiagnosticSeverity.Warning => "Προσοχή",
-        _ => "Πρόταση"
+        DiagnosticSeverity.Critical => Loc.T("Σημαντικό", "Critical"),
+        DiagnosticSeverity.Warning => Loc.T("Προσοχή", "Warning"),
+        _ => Loc.T("Πρόταση", "Suggestion")
     };
 
     public string SeverityColor => Severity switch
@@ -195,7 +201,7 @@ public class CleanupItem : ObservableObject
     private bool _isSelected = true;
     private long _sizeBytes;
     private int _fileCount;
-    private string _status = "Έτοιμο";
+    private string _status = Loc.T("Έτοιμο", "Ready");
 
     public string Id { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
@@ -203,7 +209,7 @@ public class CleanupItem : ObservableObject
     public List<string> Paths { get; set; } = new();
     public CleanupKind Kind { get; set; } = CleanupKind.DirectoryFiles;
     public bool RequiresAdmin { get; set; }
-    public string SafetyTag { get; set; } = "Ασφαλές";
+    public string SafetyTag { get; set; } = Loc.T("Ασφαλές", "Safe");
 
     public bool IsSelected
     {
@@ -279,7 +285,7 @@ public class EssentialPackageItem : ObservableObject
 {
     private bool _isSelected;
     private bool _isInstalled;
-    private string _status = "Έλεγχος...";
+    private string _status = Loc.T("Έλεγχος...", "Checking...");
 
     public string Id { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
@@ -293,11 +299,11 @@ public class EssentialPackageItem : ObservableObject
 
     public string CategoryBadge => Category switch
     {
-        EssentialCategory.StoreAndSystem => "Σύστημα / Store",
+        EssentialCategory.StoreAndSystem => Loc.T("Σύστημα / Store", "System / Store"),
         EssentialCategory.GamingRuntime => "Gaming Runtime",
         EssentialCategory.MediaCodec => "Codec",
-        EssentialCategory.Utility => "Εργαλείο",
-        _ => "Άλλο"
+        EssentialCategory.Utility => Loc.T("Εργαλείο", "Utility"),
+        _ => Loc.T("Άλλο", "Other")
     };
 
     public string CategoryColor => Category switch
@@ -325,7 +331,7 @@ public class EssentialPackageItem : ObservableObject
         }
     }
 
-    public string InstalledBadge => IsInstalled ? "Εγκατεστημένο ✓" : "Δεν βρέθηκε";
+    public string InstalledBadge => IsInstalled ? Loc.T("Εγκατεστημένο ✓", "Installed ✓") : Loc.T("Δεν βρέθηκε", "Not found");
 
     public string Status
     {

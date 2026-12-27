@@ -14,7 +14,7 @@ public static class SchedulerService
     {
         var exePath = Net48Compat.GetCurrentExecutablePath();
         if (string.IsNullOrWhiteSpace(exePath))
-            return (false, "Δεν βρέθηκε η διαδρομή του WinPulse.exe.");
+            return (false, Loc.T("Δεν βρέθηκε η διαδρομή του WinPulse.exe.", "Could not locate WinPulse.exe."));
 
         // Runs silently once a week via Windows Task Scheduler (zero background daemon!)
         var cmd = $"\\\"{exePath}\\\" --notify";
@@ -22,7 +22,9 @@ public static class SchedulerService
 
         var res = await ProcessRunner.RunAsync("schtasks", args, timeoutMs: 15_000);
         if (res.ExitCode == 0)
-            return (true, $"Ενεργοποιήθηκε εβδομαδιαίος έλεγχος (κάθε Κυριακή στις {startTime}) χωρίς background process.");
+            return (true, Loc.T(
+                $"Ενεργοποιήθηκε εβδομαδιαίος έλεγχος (κάθε Κυριακή στις {startTime}) χωρίς background process.",
+                $"Weekly check enabled (every Sunday at {startTime}) with zero background process."));
 
         return (false, string.IsNullOrWhiteSpace(res.StdErr) ? res.StdOut.Trim() : res.StdErr.Trim());
     }
@@ -31,7 +33,9 @@ public static class SchedulerService
     {
         var res = await ProcessRunner.RunAsync("schtasks", $"/Delete /TN \"{TaskName}\" /F", timeoutMs: 15_000);
         if (res.ExitCode == 0)
-            return (true, "Απενεργοποιήθηκε ο εβδομαδιαίος έλεγχος από το Task Scheduler.");
+            return (true, Loc.T(
+                "Απενεργοποιήθηκε ο εβδομαδιαίος έλεγχος από το Task Scheduler.",
+                "Weekly check disabled in Windows Task Scheduler."));
 
         return (false, string.IsNullOrWhiteSpace(res.StdErr) ? res.StdOut.Trim() : res.StdErr.Trim());
     }

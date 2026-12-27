@@ -9,7 +9,7 @@ namespace WinPulseSetup;
 public static class InstallerEngine
 {
     public const string AppName = "WinPulse";
-    public const string AppVersion = "1.2.3";
+    public const string AppVersion = "1.3.0";
     public const string UninstallRegKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\WinPulse";
     public const string WeeklyTaskName = "WinPulseWeeklyCheck";
 
@@ -37,19 +37,22 @@ public static class InstallerEngine
         bool createStartMenu,
         bool createDesktop,
         bool enableWeeklyTask,
-        Action<int, string>? onProgress = null)
+        Action<int, string>? onProgress = null,
+        bool isGreek = true)
     {
-        onProgress?.Invoke(10, "Προετοιμασία φακέλου εγκατάστασης...");
+        string T(string el, string en) => isGreek ? el : en;
+
+        onProgress?.Invoke(10, T("Προετοιμασία φακέλου εγκατάστασης...", "Preparing installation folder..."));
         StopRunningWinPulse();
 
         Directory.CreateDirectory(installDir);
 
-        onProgress?.Invoke(35, "Αποσυμπίεση αρχείων WinPulse...");
+        onProgress?.Invoke(35, T("Αποσυμπίεση αρχείων WinPulse...", "Extracting WinPulse files..."));
         await Task.Run(() =>
         {
             var asm = Assembly.GetExecutingAssembly();
             using var stream = asm.GetManifestResourceStream("WinPulseSetup.payload.zip")
-                ?? throw new InvalidOperationException("Δεν βρέθηκε το πακέτο αρχείων (payload.zip).");
+                ?? throw new InvalidOperationException(T("Δεν βρέθηκε το πακέτο αρχείων (payload.zip).", "Embedded payload.zip not found."));
 
             using var archive = new ZipArchive(stream, ZipArchiveMode.Read);
             foreach (var entry in archive.Entries)
@@ -68,27 +71,28 @@ public static class InstallerEngine
         var icoPath = Path.Combine(installDir, "Assets", "WinPulse.ico");
         if (!File.Exists(icoPath)) icoPath = exePath;
 
-        onProgress?.Invoke(60, "Δημιουργία εργαλείου απεγκατάστασης...");
+        onProgress?.Invoke(60, T("Δημιουργία εργαλείου απεγκατάστασης...", "Creating uninstaller..."));
         var uninstallScript = WriteUninstallerScript(installDir);
 
-        onProgress?.Invoke(75, "Δημιουργία συντομεύσεων...");
+        onProgress?.Invoke(75, T("Δημιουργία συντομεύσεων...", "Creating shortcuts..."));
+        var desc = T("WinPulse — Ελαφρύς Διαχειριστής Ενημερώσεων & Συντήρησης", "WinPulse — Lightweight Windows Updater & Maintenance Toolkit");
         if (createStartMenu)
-            CreateShortcut(StartMenuShortcutPath, exePath, installDir, icoPath, "WinPulse — Ελαφρύς Διαχειριστής Ενημερώσεων & Συντήρησης");
+            CreateShortcut(StartMenuShortcutPath, exePath, installDir, icoPath, desc);
 
         if (createDesktop)
-            CreateShortcut(DesktopShortcutPath, exePath, installDir, icoPath, "WinPulse — Ελαφρύς Διαχειριστής Ενημερώσεων & Συντήρησης");
+            CreateShortcut(DesktopShortcutPath, exePath, installDir, icoPath, desc);
 
-        onProgress?.Invoke(88, "Καταχώρηση στις Εφαρμογές των Windows...");
+        onProgress?.Invoke(88, T("Καταχώρηση στις Εφαρμογές των Windows...", "Registering in Windows Apps & Features..."));
         RegisterUninstallEntry(installDir, icoPath, uninstallScript);
 
         if (enableWeeklyTask)
         {
-            onProgress?.Invoke(94, "Ρύθμιση εβδομαδιαίας ειδοποίησης (Task Scheduler)...");
+            onProgress?.Invoke(94, T("Ρύθμιση εβδομαδιαίας ειδοποίησης (Task Scheduler)...", "Configuring weekly check (Task Scheduler)..."));
             await RunHiddenAsync("schtasks.exe",
                 $"/Create /TN \"{WeeklyTaskName}\" /TR \"\\\"{exePath}\\\" --notify\" /SC WEEKLY /D SUN /ST 12:00 /F");
         }
 
-        onProgress?.Invoke(100, "Η εγκατάσταση ολοκληρώθηκε επιτυχώς!");
+        onProgress?.Invoke(100, T("Η εγκατάσταση ολοκληρώθηκε επιτυχώς!", "Installation completed successfully!"));
     }
 
     public static async Task UninstallAsync(string installDir)

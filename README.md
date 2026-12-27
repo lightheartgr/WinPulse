@@ -19,15 +19,16 @@ Built on native **WPF (.NET Framework 4.8)** — **zero Electron, zero WebView b
   * **Native Media Codecs:** AV1, HEIF, WebP, Web Media Extensions
   * **Lightweight Utilities:** 7-Zip, Everything, VLC, PowerToys
   * **1-Click "Select All Missing"** & live determinate progress bar (`X/Y • %`)
+* **🌐 Bilingual UI (`EL` / `EN`):** Auto-detects Windows language (Greek / English) with a 1-click live toggle in both WinPulse and Setup.
 * **🔔 Optional Weekly Notifications (0 Background Footprint):** Uses native Windows Task Scheduler (`WinPulse.exe --notify`) — checks once a week, notifies only if updates exist, and exits immediately.
 
 ---
 
 ## ⬇ Download
 
-Download the standalone single-file installer (~137 KB, no extra files required) from the **[Releases](../../releases)** page:
+Download the standalone single-file installer (~145 KB, no extra files required) from the **[Releases](../../releases)** page:
 
-* `WinPulse-Setup-1.2.3.exe`
+* `WinPulse-Setup-1.3.0.exe`
 
 ---
 

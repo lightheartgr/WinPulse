@@ -26,7 +26,9 @@ public class UpdateScannerService
         result.AvailableManagers["pip"] = hasPip;
         result.AvailableManagers["cargo"] = hasCargoUpdate;
 
-        onProgress?.Invoke("Παράλληλη σάρωση: WinGet, Store, Choco, npm, pip, cargo, Registry & Καθαρισμός...");
+        onProgress?.Invoke(Loc.T(
+            "Παράλληλη σάρωση: WinGet, Store, Choco, npm, pip, cargo, Registry & Καθαρισμός...",
+            "Parallel scan: WinGet, Store, Choco, npm, pip, cargo, Registry & Cleanup..."));
 
         // Launch ALL scans concurrently for maximum speed!
         var winGetUpgradeTask = hasWinGet ? ScanWinGetUpgradesAsync(ct) : Task.FromResult((new List<UpdateItem>(), (string?)null));
@@ -354,7 +356,7 @@ public class UpdateScannerService
             }
             else
             {
-                app.ManagerTag = "Χωρίς Manager";
+                app.ManagerTag = "Unmanaged";
             }
         }
     }
