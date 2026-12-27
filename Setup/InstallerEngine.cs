@@ -9,7 +9,7 @@ namespace WinPulseSetup;
 public static class InstallerEngine
 {
     public const string AppName = "WinPulse";
-    public const string AppVersion = "1.2.2";
+    public const string AppVersion = "1.2.3";
     public const string UninstallRegKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\WinPulse";
     public const string WeeklyTaskName = "WinPulseWeeklyCheck";
 

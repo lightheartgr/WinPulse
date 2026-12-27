@@ -62,6 +62,16 @@ public static class ProcessRunner
             }
         }
 
+        // Explicit fallback for WinGet App Execution Alias on fresh Windows / IoT LTSC
+        if (command.Equals("winget", StringComparison.OrdinalIgnoreCase) ||
+            command.Equals("winget.exe", StringComparison.OrdinalIgnoreCase))
+        {
+            var localWinApps = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "Microsoft", "WindowsApps", "winget.exe");
+            if (File.Exists(localWinApps)) return localWinApps;
+        }
+
         return null;
     }
 

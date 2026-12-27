@@ -424,6 +424,7 @@ public static class EssentialsService
         CancellationToken ct = default)
     {
         var list = selected.ToList();
+        _attemptedBootstrapThisRun = false;
         int total = list.Count;
         int current = 0;
         int ok = 0;
@@ -482,12 +483,24 @@ public static class EssentialsService
         return (ok, fail);
     }
 
+    private static bool _attemptedBootstrapThisRun;
+
     private static async Task<bool> InstallViaWinGetAsync(EssentialPackageItem item, Action<string>? onLog, CancellationToken ct)
     {
         if (!ProcessRunner.CommandExists("winget"))
         {
-            onLog?.Invoke("  Το WinGet δεν βρέθηκε. Δοκιμή αυτόματου bootstrap πρώτα...");
-            await BootstrapWinGetAsync(onLog, ct);
+            if (!_attemptedBootstrapThisRun)
+            {
+                _attemptedBootstrapThisRun = true;
+                onLog?.Invoke("  Το WinGet δεν βρέθηκε. Δοκιμή αυτόματης εγκατάστασης WinGet + Dependencies πρώτα...");
+                await BootstrapWinGetAsync(onLog, ct);
+            }
+
+            if (!ProcessRunner.CommandExists("winget"))
+            {
+                onLog?.Invoke("  ✗ Το WinGet εξακολουθεί να μην είναι διαθέσιμο. Δοκίμασε πρώτα το «WinGet / App Installer» από τη λίστα.");
+                return false;
+            }
         }
 
         var sourceArg = string.IsNullOrWhiteSpace(item.WinGetSource) ? "" : $"--source {item.WinGetSource}";
@@ -530,22 +543,93 @@ public static class EssentialsService
 
     private static async Task<bool> BootstrapWinGetAsync(Action<string>? onLog, CancellationToken ct)
     {
-        onLog?.Invoke("  Λήψη & εγκατάσταση επίσημου WinGet (App Installer) από https://aka.ms/getwinget ...");
-        var psScript = "-NoProfile -ExecutionPolicy Bypass -Command \"" +
-            "$ErrorActionPreference='Stop'; " +
-            "try { Add-AppxPackage -RegisterByFamilyName -MainPackage Microsoft.DesktopAppInstaller_8wekyb3d8bbwe -ErrorAction Stop; Write-Host 'Registered existing App Installer.' } " +
-            "catch { $tmp = Join-Path $env:TEMP 'WinGet.msixbundle'; Invoke-WebRequest -Uri 'https://aka.ms/getwinget' -OutFile $tmp -UseBasicParsing; Add-AppxPackage -Path $tmp; Remove-Item $tmp -Force -ErrorAction SilentlyContinue; Write-Host 'Installed WinGet from aka.ms/getwinget.' }\"";
+        onLog?.Invoke("  Λήψη & εγκατάσταση επίσημου WinGet + Dependencies (VCLibs & WindowsAppRuntime) για Windows 10/11 & IoT LTSC...");
 
-        if (ProcessRunner.IsAdministrator())
-        {
-            var res = await ProcessRunner.RunAsync("powershell", psScript, timeoutMs: 180_000, onLine: onLog, ct: ct);
-            return res.ExitCode == 0;
-        }
-        else
-        {
-            int code = await ProcessRunner.RunElevatedWaitAsync("powershell.exe", psScript, keepWindowOpen: false);
-            return code == 0;
-        }
+        var scriptPath = Path.Combine(Path.GetTempPath(), "WinPulse-BootstrapWinGet.ps1");
+        var psScript = """
+            $ErrorActionPreference = 'Stop'
+            [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+            $ProgressPreference = 'SilentlyContinue'
+
+            $workDir = Join-Path $env:TEMP 'WinPulse-WinGet'
+            if (Test-Path $workDir) { Remove-Item $workDir -Recurse -Force -ErrorAction SilentlyContinue }
+            New-Item -ItemType Directory -Force -Path $workDir | Out-Null
+
+            try {
+                Write-Host "[1/4] Έλεγχος αν υπάρχει ήδη το App Installer στο σύστημα..." -ForegroundColor Cyan
+                try {
+                    Add-AppxPackage -RegisterByFamilyName -MainPackage Microsoft.DesktopAppInstaller_8wekyb3d8bbwe -ErrorAction Stop
+                    if (Get-Command winget -ErrorAction SilentlyContinue) {
+                        Write-Host "✓ Το WinGet ενεργοποιήθηκε από τοπικό πακέτο!" -ForegroundColor Green
+                        exit 0
+                    }
+                } catch {
+                    Write-Host "  Δεν βρέθηκε τοπικά (φυσιολογικό σε Windows IoT LTSC). Συνέχεια σε λήψη από GitHub..." -ForegroundColor Yellow
+                }
+
+                $arch = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { 'arm64' } else { 'x64' }
+                $depsZip = Join-Path $workDir 'DesktopAppInstaller_Dependencies.zip'
+                $bundle  = Join-Path $workDir 'Microsoft.DesktopAppInstaller_8wekyb3d8bbwe.msixbundle'
+
+                Write-Host "[2/4] Λήψη επίσημων Dependencies (VCLibs + WindowsAppRuntime)..." -ForegroundColor Cyan
+                Invoke-WebRequest -Uri 'https://github.com/microsoft/winget-cli/releases/latest/download/DesktopAppInstaller_Dependencies.zip' -OutFile $depsZip -UseBasicParsing
+
+                $depsDir = Join-Path $workDir 'deps'
+                Expand-Archive -Path $depsZip -DestinationPath $depsDir -Force
+
+                $archDir = Join-Path $depsDir $arch
+                if (Test-Path $archDir) {
+                    $depFiles = Get-ChildItem -Path $archDir -File | Where-Object { $_.Extension -in '.appx','.msix' } | Select-Object -ExpandProperty FullName
+                } else {
+                    $depFiles = Get-ChildItem -Path $depsDir -Recurse -File | Where-Object { $_.Extension -in '.appx','.msix' -and $_.FullName -match $arch } | Select-Object -ExpandProperty FullName
+                }
+
+                foreach ($dep in $depFiles) {
+                    Write-Host "  Εγκατάσταση dependency: $(Split-Path -Leaf $dep)" -ForegroundColor Gray
+                    try { Add-AppxPackage -Path $dep -ErrorAction SilentlyContinue } catch {}
+                }
+
+                Write-Host "[3/4] Λήψη επίσημου WinGet (Microsoft.DesktopAppInstaller.msixbundle)..." -ForegroundColor Cyan
+                Invoke-WebRequest -Uri 'https://github.com/microsoft/winget-cli/releases/latest/download/Microsoft.DesktopAppInstaller_8wekyb3d8bbwe.msixbundle' -OutFile $bundle -UseBasicParsing
+
+                Write-Host "[4/4] Εγκατάσταση WinGet..." -ForegroundColor Cyan
+                if ($depFiles -and $depFiles.Count -gt 0) {
+                    Add-AppxPackage -Path $bundle -DependencyPath $depFiles
+                } else {
+                    Add-AppxPackage -Path $bundle
+                }
+
+                # Ensure WindowsApps is visible and check winget
+                $winApps = Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps'
+                $wgExe = Join-Path $winApps 'winget.exe'
+                if (Test-Path $wgExe) {
+                    Write-Host "✓ Το WinGet εγκαταστάθηκε επιτυχώς: $(& $wgExe --version)" -ForegroundColor Green
+                    & $wgExe source update 2>$null | Out-Null
+                    exit 0
+                } else {
+                    Write-Host "✓ Η εγκατάσταση ολοκληρώθηκε. Αν δεν εμφανίζεται άμεσα το winget, κάντε επανεκκίνηση του WinPulse." -ForegroundColor Yellow
+                    exit 0
+                }
+            } catch {
+                Write-Host "✗ Σφάλμα εγκατάστασης WinGet: $($_.Exception.Message)" -ForegroundColor Red
+                exit 1
+            } finally {
+                Remove-Item $workDir -Recurse -Force -ErrorAction SilentlyContinue
+            }
+            """;
+
+        File.WriteAllText(scriptPath, psScript, new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+
+        // Note: Add-AppxPackage works per-user WITHOUT requiring Admin (and actually works better in user context for App Execution Alias!),
+        // so running directly in user context streams live output straight into WinPulse Logs!
+        var res = await ProcessRunner.RunAsync(
+            "powershell.exe",
+            $"-NoProfile -ExecutionPolicy Bypass -File \"{scriptPath}\"",
+            timeoutMs: 300_000,
+            onLine: onLog,
+            ct: ct);
+
+        return res.ExitCode == 0 || ProcessRunner.CommandExists("winget");
     }
 
     private static async Task<bool> EnableDismFeatureAsync(string featureName, Action<string>? onLog, CancellationToken ct)

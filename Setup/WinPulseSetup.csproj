@@ -14,7 +14,7 @@
     <Prefer32Bit>false</Prefer32Bit>
     <AssemblyName>WinPulseSetup</AssemblyName>
     <RootNamespace>WinPulseSetup</RootNamespace>
-    <Version>1.2.2</Version>
+    <Version>1.2.3</Version>
     <Product>WinPulse Setup</Product>
     <ApplicationIcon>..\Assets\WinPulse.ico</ApplicationIcon>
   </PropertyGroup>
