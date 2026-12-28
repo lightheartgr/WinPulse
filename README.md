@@ -28,8 +28,8 @@ Built on native **WPF (.NET Framework 4.8)** — **zero Electron, zero WebView b
 
 Download either edition from the **[Releases](../../releases)** page (zero extra files or runtime dependencies — works out of the box on Windows 10, Windows 11, and Windows 10/11 IoT Enterprise LTSC):
 
-* **Installer (~150 KB):** `WinPulse-Setup-1.3.1.exe` — installs with Start Menu/Desktop shortcuts & Windows Apps uninstall support
-* **Portable (~206 KB):** `WinPulse-Portable-1.3.1.exe` — single standalone `.exe`, zero installation, run directly from any folder or USB drive
+* **Installer (~155 KB):** `WinPulse-Setup-1.3.2.exe` — installs with Start Menu/Desktop shortcuts & Windows Apps uninstall support
+* **Portable (~245 KB):** `WinPulse-Portable-1.3.2.exe` — single standalone `.exe`, zero installation, run directly from any folder or USB drive
 
 ---
 
@@ -41,7 +41,7 @@ Requires the **.NET SDK** (tested with .NET 10 SDK targeting `net48` using Windo
 .\Build-Setup.ps1
 ```
 
-Outputs both `dist\WinPulse-Setup-1.3.1.exe` and `dist\WinPulse-Portable-1.3.1.exe`.
+Outputs both `dist\WinPulse-Setup-1.3.2.exe` and `dist\WinPulse-Portable-1.3.2.exe`.
 
 ---
 

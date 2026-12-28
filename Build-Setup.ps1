@@ -19,7 +19,7 @@ if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 [System.IO.Compression.ZipFile]::CreateFromDirectory($stageApp, $zipPath, [System.IO.Compression.CompressionLevel]::Optimal, $false)
 
-Write-Host "3/3 Building pure single-file WinPulse-Setup-1.3.1.exe..." -ForegroundColor Cyan
+Write-Host "3/3 Building pure single-file WinPulse-Setup-1.3.2.exe..." -ForegroundColor Cyan
 $setupOut = "$root\Setup\publish"
 if (Test-Path $setupOut) { Remove-Item $setupOut -Recurse -Force }
 dotnet build "$root\Setup\WinPulseSetup.csproj" -c Release -o $setupOut -p:DebugType=none -p:DebugSymbols=false
@@ -28,8 +28,8 @@ if ($LASTEXITCODE -ne 0) { throw "WinPulseSetup build failed." }
 $distDir = "$root\dist"
 New-Item -ItemType Directory -Force -Path $distDir | Out-Null
 Get-ChildItem "$distDir\WinPulse-*.exe" -ErrorAction SilentlyContinue | Remove-Item -Force
-$outSetup = "$distDir\WinPulse-Setup-1.3.1.exe"
-$outPortable = "$distDir\WinPulse-Portable-1.3.1.exe"
+$outSetup = "$distDir\WinPulse-Setup-1.3.2.exe"
+$outPortable = "$distDir\WinPulse-Portable-1.3.2.exe"
 Copy-Item "$setupOut\WinPulseSetup.exe" $outSetup -Force
 Copy-Item "$stageApp\WinPulse.exe" $outPortable -Force
 

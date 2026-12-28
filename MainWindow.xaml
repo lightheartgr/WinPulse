@@ -586,9 +586,13 @@
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-                    <TextBlock x:Name="TxtProgressAction" Text="..." FontSize="12.5" FontWeight="SemiBold" Foreground="#F8FAFC"/>
-                    <TextBlock x:Name="TxtProgressPercent" Grid.Column="1" Text="" FontSize="12.5" FontWeight="Bold" Foreground="#38BDF8"/>
+                    <TextBlock x:Name="TxtProgressAction" Text="..." FontSize="12.5" FontWeight="SemiBold" Foreground="#F8FAFC" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock x:Name="TxtProgressPercent" Grid.Column="1" Text="" FontSize="12.5" FontWeight="Bold" Foreground="#38BDF8" VerticalAlignment="Center" Margin="10,0,10,0"/>
+                    <Button x:Name="BtnCancelOp" Grid.Column="2" Content="✕ Cancel"
+                            Style="{StaticResource SmallActionButton}" Background="#7F1D1D" BorderBrush="#EF4444"
+                            Click="BtnCancelOp_Click"/>
                 </Grid>
                 <ProgressBar x:Name="ProgressBar" Grid.Row="1" Height="9" Minimum="0" Maximum="100" Value="0"
                              IsIndeterminate="False" Foreground="#10B981" Background="#0F172A" BorderThickness="0"/>

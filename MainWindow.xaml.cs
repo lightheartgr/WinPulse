@@ -19,6 +19,7 @@ public partial class MainWindow : Window
     private bool _isBusy;
     private bool _weeklyEnabled;
     private bool _hasScanned;
+    private CancellationTokenSource? _opCts;
 
     public MainWindow()
     {
@@ -95,6 +96,7 @@ public partial class MainWindow : Window
         CmbEssSystem.Content = Loc.T("Σύστημα / Store", "System / Store");
         CmbEssUtil.Content = Loc.T("Εργαλείο", "Utility");
         BtnInstallEssentials.Content = Loc.T("⬇ Εγκατάσταση Επιλεγμένων", "⬇ Install Selected");
+        BtnCancelOp.Content = Loc.T("✕ Ακύρωση", "✕ Cancel");
 
         UpdateAdminBadge();
         UpdateSchedulerLabel();
@@ -191,6 +193,35 @@ public partial class MainWindow : Window
         UpdateSchedulerLabel();
     }
 
+    private CancellationToken BeginOperation(string status, bool indeterminate = true)
+    {
+        _opCts?.Dispose();
+        _opCts = new CancellationTokenSource();
+        BtnCancelOp.IsEnabled = true;
+        BtnCancelOp.Content = Loc.T("✕ Ακύρωση", "✕ Cancel");
+        SetBusy(true, status, indeterminate);
+        return _opCts.Token;
+    }
+
+    private void EndOperation(string status)
+    {
+        _opCts?.Dispose();
+        _opCts = null;
+        SetBusy(false, status);
+    }
+
+    private void BtnCancelOp_Click(object sender, RoutedEventArgs e)
+    {
+        if (_opCts is null || _opCts.IsCancellationRequested) return;
+        BtnCancelOp.IsEnabled = false;
+        BtnCancelOp.Content = Loc.T("Ακύρωση...", "Canceling...");
+        var msg = Loc.T("⏹ Ακύρωση από τον χρήστη...", "⏹ Canceling operation...");
+        TxtProgressAction.Text = msg;
+        TxtStatus.Text = msg;
+        AppendLog(msg);
+        _opCts.Cancel();
+    }
+
     private void SetBusy(bool busy, string status, bool indeterminate = true)
     {
         _isBusy = busy;
@@ -244,7 +275,7 @@ public partial class MainWindow : Window
     private async Task RunScanAsync()
     {
         if (_isBusy) return;
-        SetBusy(true, Loc.T(
+        var ct = BeginOperation(Loc.T(
             "Γίνεται παράλληλη σάρωση προγραμμάτων, managers, Registry και καθαρισμού...",
             "Scanning apps, package managers, Registry, and cleanup targets in parallel..."));
         AppendLog($"=== {Loc.T("Νέα σάρωση", "New scan")} ({DateTime.Now:HH:mm:ss}) ===");
@@ -255,7 +286,7 @@ public partial class MainWindow : Window
             {
                 TxtStatus.Text = msg;
                 TxtProgressAction.Text = msg;
-            }));
+            }), ct);
 
             _allUpdates = result.Updates;
             _allInstalled = result.InstalledApps;
@@ -279,14 +310,19 @@ public partial class MainWindow : Window
             AppendLog(Loc.T(
                 $"✓ Η σάρωση ολοκληρώθηκε σε {result.Duration.TotalSeconds:0.1}s.",
                 $"✓ Scan completed in {result.Duration.TotalSeconds:0.1}s."));
-            SetBusy(false, Loc.T(
+            EndOperation(Loc.T(
                 $"Ολοκληρώθηκε σε {result.Duration.TotalSeconds:0.1}s — {_allUpdates.Count} ενημερώσεις, {_allInstalled.Count} προγράμματα.",
                 $"Completed in {result.Duration.TotalSeconds:0.1}s — {_allUpdates.Count} updates, {_allInstalled.Count} apps."));
+        }
+        catch (OperationCanceledException)
+        {
+            AppendLog(Loc.T("⏹ Η σάρωση ακυρώθηκε.", "⏹ Scan canceled."));
+            EndOperation(Loc.T("Η σάρωση ακυρώθηκε από τον χρήστη.", "Scan canceled by user."));
         }
         catch (Exception ex)
         {
             AppendLog($"[{Loc.T("Σφάλμα σάρωσης", "Scan error")}] {ex.Message}");
-            SetBusy(false, $"{Loc.T("Σφάλμα κατά τη σάρωση", "Scan error")}: {ex.Message}");
+            EndOperation($"{Loc.T("Σφάλμα κατά τη σάρωση", "Scan error")}: {ex.Message}");
         }
     }
 
@@ -422,13 +458,13 @@ public partial class MainWindow : Window
         if (confirm != MessageBoxResult.Yes) return;
 
         LogDrawer.Visibility = Visibility.Visible;
-        SetBusy(true, Loc.T($"Ενημέρωση {selected.Count} πακέτων...", $"Updating {selected.Count} packages..."), indeterminate: false);
+        var ct = BeginOperation(Loc.T($"Ενημέρωση {selected.Count} πακέτων...", $"Updating {selected.Count} packages..."), indeterminate: false);
         ReportStepProgress(0, selected.Count, Loc.T($"Εκκίνηση ενημέρωσης {selected.Count} πακέτων...", $"Starting update of {selected.Count} packages..."));
 
         try
         {
-            var (ok, fail) = await UpdaterService.UpdatePackagesAsync(selected, AppendLog, ReportStepProgress);
-            SetBusy(false, Loc.T($"Ενημερώσεις: {ok} επιτυχείς, {fail} αποτυχημένες.", $"Updates: {ok} succeeded, {fail} failed."));
+            var (ok, fail) = await UpdaterService.UpdatePackagesAsync(selected, AppendLog, ReportStepProgress, ct);
+            EndOperation(Loc.T($"Ενημερώσεις: {ok} επιτυχείς, {fail} αποτυχημένες.", $"Updates: {ok} succeeded, {fail} failed."));
             System.Windows.MessageBox.Show(
                 Loc.T(
                     $"Ολοκληρώθηκαν οι ενημερώσεις!\n\nΕπιτυχείς: {ok}\nΑποτυχημένες: {fail}",
@@ -437,9 +473,13 @@ public partial class MainWindow : Window
                 MessageBoxButton.OK,
                 fail == 0 ? MessageBoxImage.Information : MessageBoxImage.Warning);
         }
+        catch (OperationCanceledException)
+        {
+            EndOperation(Loc.T("Οι ενημερώσεις ακυρώθηκαν από τον χρήστη.", "Updates canceled by user."));
+        }
         catch (Exception ex)
         {
-            SetBusy(false, $"{Loc.T("Σφάλμα", "Error")}: {ex.Message}");
+            EndOperation($"{Loc.T("Σφάλμα", "Error")}: {ex.Message}");
         }
     }
 
@@ -502,15 +542,23 @@ public partial class MainWindow : Window
         if (ask == MessageBoxResult.Yes && !_isBusy)
         {
             LogDrawer.Visibility = Visibility.Visible;
-            SetBusy(true, Loc.T($"Αναβάθμιση {best.Id} μέσω WinGet...", $"Upgrading {best.Id} via WinGet..."));
-            var res = await ProcessRunner.RunAsync(
-                "winget",
-                $"upgrade --id \"{best.Id}\" --exact --accept-source-agreements --accept-package-agreements --disable-interactivity",
-                timeoutMs: ProcessRunner.InstallTimeoutMs,
-                onLine: AppendLog);
-            SetBusy(false, res.ExitCode == 0
-                ? Loc.T($"Ολοκληρώθηκε το {best.Id} ✓", $"Completed {best.Id} ✓")
-                : Loc.T($"Το WinGet επέστρεψε κωδικό {res.ExitCode}.", $"WinGet returned exit code {res.ExitCode}."));
+            var ct = BeginOperation(Loc.T($"Αναβάθμιση {best.Id} μέσω WinGet...", $"Upgrading {best.Id} via WinGet..."));
+            try
+            {
+                var res = await ProcessRunner.RunAsync(
+                    "winget",
+                    $"upgrade --id \"{best.Id}\" --exact --accept-source-agreements --accept-package-agreements --disable-interactivity",
+                    timeoutMs: ProcessRunner.InstallTimeoutMs,
+                    onLine: AppendLog,
+                    ct: ct);
+                EndOperation(res.ExitCode == 0
+                    ? Loc.T($"Ολοκληρώθηκε το {best.Id} ✓", $"Completed {best.Id} ✓")
+                    : Loc.T($"Το WinGet επέστρεψε κωδικό {res.ExitCode}.", $"WinGet returned exit code {res.ExitCode}."));
+            }
+            catch (OperationCanceledException)
+            {
+                EndOperation(Loc.T("Η αναβάθμιση ακυρώθηκε.", "Upgrade canceled."));
+            }
         }
     }
 
@@ -527,9 +575,17 @@ public partial class MainWindow : Window
         if (confirm != MessageBoxResult.Yes) return;
 
         LogDrawer.Visibility = Visibility.Visible;
-        SetBusy(true, $"{Loc.T("Εκτέλεση διόρθωσης", "Running fix")}: {diag.Title}...");
-        await UpdaterService.ExecuteDiagnosticFixAsync(diag, AppendLog);
-        SetBusy(false, $"{Loc.T("Ολοκληρώθηκε η ενέργεια", "Action completed")}: {diag.Title}");
+        var ct = BeginOperation($"{Loc.T("Εκτέλεση διόρθωσης", "Running fix")}: {diag.Title}...");
+        try
+        {
+            await UpdaterService.ExecuteDiagnosticFixAsync(diag, AppendLog, ct);
+            EndOperation($"{Loc.T("Ολοκληρώθηκε η ενέργεια", "Action completed")}: {diag.Title}");
+        }
+        catch (OperationCanceledException)
+        {
+            diag.Status = Loc.T("Ακυρώθηκε", "Canceled");
+            EndOperation(Loc.T("Η διόρθωση ακυρώθηκε.", "Fix canceled."));
+        }
     }
 
     private async void BtnQuickTool_Click(object sender, RoutedEventArgs e)
@@ -556,9 +612,16 @@ public partial class MainWindow : Window
         }
 
         LogDrawer.Visibility = Visibility.Visible;
-        SetBusy(true, $"{Loc.T("Εκτέλεση", "Running")}: {diag.Title}...");
-        await UpdaterService.ExecuteDiagnosticFixAsync(diag, AppendLog);
-        SetBusy(false, $"{diag.Title}: {diag.Status}");
+        var ct = BeginOperation($"{Loc.T("Εκτέλεση", "Running")}: {diag.Title}...");
+        try
+        {
+            await UpdaterService.ExecuteDiagnosticFixAsync(diag, AppendLog, ct);
+            EndOperation($"{diag.Title}: {diag.Status}");
+        }
+        catch (OperationCanceledException)
+        {
+            EndOperation(Loc.T("Η ενέργεια ακυρώθηκε.", "Action canceled."));
+        }
     }
 
     private void CleanupSelectionChanged(object sender, RoutedEventArgs e) => UpdateCleanupSelectedLabel();
@@ -594,16 +657,16 @@ public partial class MainWindow : Window
         if (confirm != MessageBoxResult.Yes) return;
 
         LogDrawer.Visibility = Visibility.Visible;
-        SetBusy(true, Loc.T("Εκτελείται ασφαλής καθαρισμός...", "Running safe cleanup..."), indeterminate: false);
+        var ct = BeginOperation(Loc.T("Εκτελείται ασφαλής καθαρισμός...", "Running safe cleanup..."), indeterminate: false);
         ReportStepProgress(0, selected.Count, Loc.T($"Καθαρισμός {selected.Count} κατηγοριών...", $"Cleaning {selected.Count} categories..."));
 
         try
         {
-            var (freed, deleted, skipped) = await CleanupService.CleanItemsAsync(selected, AppendLog, ReportStepProgress);
+            var (freed, deleted, skipped) = await CleanupService.CleanItemsAsync(selected, AppendLog, ReportStepProgress, ct);
             UpdateCleanupSelectedLabel();
             UpdateKpisAndHeaders();
 
-            SetBusy(false, Loc.T(
+            EndOperation(Loc.T(
                 $"Καθαρισμός ολοκληρώθηκε: ελευθερώθηκαν {CleanupItem.FormatBytes(freed)} ({deleted} αρχεία).",
                 $"Cleanup complete: freed {CleanupItem.FormatBytes(freed)} ({deleted} files)."));
             System.Windows.MessageBox.Show(
@@ -614,9 +677,15 @@ public partial class MainWindow : Window
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
         }
+        catch (OperationCanceledException)
+        {
+            UpdateCleanupSelectedLabel();
+            UpdateKpisAndHeaders();
+            EndOperation(Loc.T("Ο καθαρισμός ακυρώθηκε από τον χρήστη.", "Cleanup canceled by user."));
+        }
         catch (Exception ex)
         {
-            SetBusy(false, $"{Loc.T("Σφάλμα καθαρισμού", "Cleanup error")}: {ex.Message}");
+            EndOperation($"{Loc.T("Σφάλμα καθαρισμού", "Cleanup error")}: {ex.Message}");
         }
     }
 
@@ -750,15 +819,15 @@ public partial class MainWindow : Window
         if (confirm != MessageBoxResult.Yes) return;
 
         LogDrawer.Visibility = Visibility.Visible;
-        SetBusy(true, Loc.T($"Εγκατάσταση {selected.Count} πακέτων...", $"Installing {selected.Count} packages..."), indeterminate: false);
+        var ct = BeginOperation(Loc.T($"Εγκατάσταση {selected.Count} πακέτων...", $"Installing {selected.Count} packages..."), indeterminate: false);
         ReportStepProgress(0, selected.Count, Loc.T($"Εκκίνηση εγκατάστασης {selected.Count} πακέτων...", $"Starting installation of {selected.Count} packages..."));
 
         try
         {
-            var (ok, fail) = await EssentialsService.InstallSelectedAsync(selected, AppendLog, ReportStepProgress);
+            var (ok, fail) = await EssentialsService.InstallSelectedAsync(selected, AppendLog, ReportStepProgress, ct);
             UpdateKpisAndHeaders();
 
-            SetBusy(false, Loc.T(
+            EndOperation(Loc.T(
                 $"Εγκατάσταση πακέτων: {ok} επιτυχείς, {fail} αποτυχημένες.",
                 $"Package install: {ok} succeeded, {fail} failed."));
             System.Windows.MessageBox.Show(
@@ -769,9 +838,14 @@ public partial class MainWindow : Window
                 MessageBoxButton.OK,
                 fail == 0 ? MessageBoxImage.Information : MessageBoxImage.Warning);
         }
+        catch (OperationCanceledException)
+        {
+            UpdateKpisAndHeaders();
+            EndOperation(Loc.T("Η εγκατάσταση ακυρώθηκε από τον χρήστη.", "Installation canceled by user."));
+        }
         catch (Exception ex)
         {
-            SetBusy(false, $"{Loc.T("Σφάλμα", "Error")}: {ex.Message}");
+            EndOperation($"{Loc.T("Σφάλμα", "Error")}: {ex.Message}");
         }
     }
 
@@ -789,25 +863,33 @@ public partial class MainWindow : Window
         if (dlg.ShowDialog() != System.Windows.Forms.DialogResult.OK) return;
 
         LogDrawer.Visibility = Visibility.Visible;
-        SetBusy(true, Loc.T("Εξαγωγή λίστας εφαρμογών...", "Exporting installed apps list..."));
-        var res = await ProcessRunner.RunAsync(
-            "winget",
-            $"export -o \"{dlg.FileName}\" --accept-source-agreements --disable-interactivity",
-            timeoutMs: 60_000,
-            onLine: AppendLog);
+        var ct = BeginOperation(Loc.T("Εξαγωγή λίστας εφαρμογών...", "Exporting installed apps list..."));
+        try
+        {
+            var res = await ProcessRunner.RunAsync(
+                "winget",
+                $"export -o \"{dlg.FileName}\" --accept-source-agreements --disable-interactivity",
+                timeoutMs: 60_000,
+                onLine: AppendLog,
+                ct: ct);
 
-        SetBusy(false, res.ExitCode == 0
-            ? Loc.T($"Αποθηκεύτηκε backup: {dlg.FileName}", $"Backup saved: {dlg.FileName}")
-            : Loc.T("Αποτυχία εξαγωγής.", "Export failed."));
-        System.Windows.MessageBox.Show(
-            res.ExitCode == 0
-                ? Loc.T(
-                    $"Το backup αποθηκεύτηκε επιτυχώς:\n{dlg.FileName}\n\nΜετά από format Windows, πάτα «📥 Επαναφορά» για να εγκατασταθούν ξανά όλα τα προγράμματά σου!",
-                    $"Backup saved successfully:\n{dlg.FileName}\n\nAfter a Windows reinstall, click '📥 Restore' to reinstall all your apps in 1 click!")
-                : Loc.T("Αποτυχία εξαγωγής λίστας (δείτε Logs).", "Failed to export apps list (see Logs)."),
-            "WinPulse — Backup",
-            MessageBoxButton.OK,
-            res.ExitCode == 0 ? MessageBoxImage.Information : MessageBoxImage.Warning);
+            EndOperation(res.ExitCode == 0
+                ? Loc.T($"Αποθηκεύτηκε backup: {dlg.FileName}", $"Backup saved: {dlg.FileName}")
+                : Loc.T("Αποτυχία εξαγωγής.", "Export failed."));
+            System.Windows.MessageBox.Show(
+                res.ExitCode == 0
+                    ? Loc.T(
+                        $"Το backup αποθηκεύτηκε επιτυχώς:\n{dlg.FileName}\n\nΜετά από format Windows, πάτα «📥 Επαναφορά» για να εγκατασταθούν ξανά όλα τα προγράμματά σου!",
+                        $"Backup saved successfully:\n{dlg.FileName}\n\nAfter a Windows reinstall, click '📥 Restore' to reinstall all your apps in 1 click!")
+                    : Loc.T("Αποτυχία εξαγωγής λίστας (δείτε Logs).", "Failed to export apps list (see Logs)."),
+                "WinPulse — Backup",
+                MessageBoxButton.OK,
+                res.ExitCode == 0 ? MessageBoxImage.Information : MessageBoxImage.Warning);
+        }
+        catch (OperationCanceledException)
+        {
+            EndOperation(Loc.T("Η εξαγωγή ακυρώθηκε.", "Export canceled."));
+        }
     }
 
     private async void BtnImportApps_Click(object sender, RoutedEventArgs e)
@@ -830,15 +912,23 @@ public partial class MainWindow : Window
         if (confirm != MessageBoxResult.Yes) return;
 
         LogDrawer.Visibility = Visibility.Visible;
-        SetBusy(true, Loc.T("Επαναφορά εφαρμογών από backup...", "Restoring apps from backup..."));
-        var res = await ProcessRunner.RunAsync(
-            "winget",
-            $"import -i \"{dlg.FileName}\" --accept-source-agreements --accept-package-agreements --ignore-unavailable --disable-interactivity",
-            timeoutMs: Timeout.Infinite, // installs every app in the backup, so no fixed limit fits
-            onLine: AppendLog);
+        var ct = BeginOperation(Loc.T("Επαναφορά εφαρμογών από backup...", "Restoring apps from backup..."));
+        try
+        {
+            var res = await ProcessRunner.RunAsync(
+                "winget",
+                $"import -i \"{dlg.FileName}\" --accept-source-agreements --accept-package-agreements --ignore-unavailable --disable-interactivity",
+                timeoutMs: Timeout.Infinite, // installs every app in the backup, so no fixed limit fits
+                onLine: AppendLog,
+                ct: ct);
 
-        SetBusy(false, res.ExitCode == 0
-            ? Loc.T("Η επαναφορά ολοκληρώθηκε ✓", "Restore completed ✓")
-            : Loc.T("Η επαναφορά ολοκληρώθηκε με προειδοποιήσεις (δείτε Logs).", "Restore finished with warnings (see Logs)."));
+            EndOperation(res.ExitCode == 0
+                ? Loc.T("Η επαναφορά ολοκληρώθηκε ✓", "Restore completed ✓")
+                : Loc.T("Η επαναφορά ολοκληρώθηκε με προειδοποιήσεις (δείτε Logs).", "Restore finished with warnings (see Logs)."));
+        }
+        catch (OperationCanceledException)
+        {
+            EndOperation(Loc.T("Η επαναφορά ακυρώθηκε από τον χρήστη.", "Restore canceled by user."));
+        }
     }
 }
