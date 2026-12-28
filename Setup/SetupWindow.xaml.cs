@@ -171,7 +171,8 @@ public partial class SetupWindow : Window
 
     private async void BtnUninstall_Click(object sender, RoutedEventArgs e)
     {
-        var dir = TxtInstallDir.Text.Trim();
+        // Uninstall from the registered folder, not from whatever the editable text box holds now
+        var dir = InstallerEngine.GetInstalledDirectory() ?? InstallerEngine.DefaultInstallDir;
         var confirm = System.Windows.MessageBox.Show(
             T($"Να απεγκατασταθεί το WinPulse από:\n{dir};", $"Uninstall WinPulse from:\n{dir}?"),
             T("Απεγκατάσταση WinPulse", "Uninstall WinPulse"),
@@ -185,11 +186,13 @@ public partial class SetupWindow : Window
         TxtProgress.Text = T("Απεγκατάσταση...", "Uninstalling...");
         ProgressBar.IsIndeterminate = true;
 
-        await InstallerEngine.UninstallAsync(dir);
+        bool folderRemoved = await InstallerEngine.UninstallAsync(dir);
 
         ProgressBar.IsIndeterminate = false;
         ProgressBar.Value = 100;
-        TxtProgress.Text = T("Η απεγκατάσταση ολοκληρώθηκε.", "Uninstall complete.");
+        TxtProgress.Text = folderRemoved
+            ? T("Η απεγκατάσταση ολοκληρώθηκε.", "Uninstall complete.")
+            : T("Η απεγκατάσταση ολοκληρώθηκε. Στον φάκελο έμειναν άλλα αρχεία.", "Uninstall complete. Other files were left in the folder.");
         BtnUninstall.Visibility = Visibility.Collapsed;
         _isExisting = false;
         BtnInstall.Content = T("Εγκατάσταση", "Install");

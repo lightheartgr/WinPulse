@@ -90,32 +90,48 @@ public static class RegistryScannerService
 
     private static bool DetectOrphanedEntry(string installLoc, string uninstallStr, string displayIcon)
     {
-        // Only flag as orphaned when we have strong evidence:
-        // 1) Explicit InstallLocation is set and directory no longer exists
-        // 2) AND if UninstallString points to a concrete non-msiexec exe path, that exe also doesn't exist
-        if (!string.IsNullOrWhiteSpace(installLoc) &&
-            installLoc.Length >= 4 &&
-            installLoc[1] == ':' &&
-            !Directory.Exists(installLoc))
+        // The fix for an orphan deletes its Registry key, so flag only what is certainly gone:
+        // 1) the InstallLocation folder no longer exists
+        // 2) AND the uninstaller no longer exists (a working uninstaller always means "not orphaned")
+        if (!IsCertainlyMissing(installLoc)) return false;
+
+        if (!string.IsNullOrWhiteSpace(uninstallStr))
+            return !uninstallStr.Contains("msiexec", StringComparison.OrdinalIgnoreCase)
+                && IsCertainlyMissing(ExtractExePath(uninstallStr));
+
+        // No uninstaller registered at all: use the icon file as the second piece of evidence
+        return IsCertainlyMissing(ExtractExePath(displayIcon));
+    }
+
+    /// <summary>
+    /// True only when a full local path is provably absent. An unplugged or locked drive,
+    /// or a parent folder we may not read, means "unknown", not "missing".
+    /// </summary>
+    private static bool IsCertainlyMissing(string? path)
+    {
+        if (path is null || path.Length < 4 || path[1] != ':') return false;
+
+        try
         {
-            var uninstallExe = ExtractExePath(uninstallStr);
-            if (!string.IsNullOrWhiteSpace(uninstallExe) &&
-                !uninstallExe.EndsWith("msiexec.exe", StringComparison.OrdinalIgnoreCase) &&
-                !File.Exists(uninstallExe))
-            {
-                return true;
-            }
+            if (Directory.Exists(path) || File.Exists(path)) return false;
 
-            var iconPath = ExtractExePath(displayIcon);
-            if (!string.IsNullOrWhiteSpace(iconPath) &&
-                !File.Exists(iconPath) &&
-                !uninstallStr.Contains("msiexec", StringComparison.OrdinalIgnoreCase))
-            {
-                return true;
-            }
+            var drive = new DriveInfo(path.Substring(0, 1));
+            if (drive.DriveType != DriveType.Fixed || !drive.IsReady) return false;
+
+            // Exists() also returns false on "access denied", so make sure the closest existing parent is readable
+            var parent = Path.GetDirectoryName(path.TrimEnd('\\'));
+            while (parent is not null && !Directory.Exists(parent))
+                parent = Path.GetDirectoryName(parent);
+            if (parent is null) return false;
+
+            using var entries = Directory.EnumerateFileSystemEntries(parent).GetEnumerator();
+            entries.MoveNext();
+            return true;
         }
-
-        return false;
+        catch
+        {
+            return false;
+        }
     }
 
     private static string? ExtractExePath(string raw)
@@ -194,6 +210,39 @@ public static class RegistryScannerService
             // Ignore
         }
         return false;
+    }
+
+    private static string BackupDir => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WinPulse", "RegistryBackup");
+
+    /// <summary>
+    /// Exports an uninstall key to a .reg file (double-click restores it). Returns null if the export failed.
+    /// </summary>
+    public static async Task<string?> BackupUninstallKeyAsync(string registryKeyPath, CancellationToken ct = default)
+    {
+        try
+        {
+            // Name the 32-bit branch explicitly so the .reg file restores to the same place
+            var key = registryKeyPath.StartsWith(@"HKLM32\SOFTWARE\", StringComparison.OrdinalIgnoreCase)
+                ? @"HKLM\SOFTWARE\WOW6432Node\" + registryKeyPath.Substring(@"HKLM32\SOFTWARE\".Length)
+                : registryKeyPath;
+
+            Directory.CreateDirectory(BackupDir);
+            var keyName = Regex.Replace(key.Substring(key.LastIndexOf('\\') + 1), @"[^\w.-]", "_");
+            if (keyName.Length > 60) keyName = keyName.Substring(0, 60);
+            var file = Path.Combine(BackupDir, $"{DateTime.Now:yyyyMMdd-HHmmss-fff}-{keyName}.reg");
+
+            var res = await ProcessRunner.RunAsync("reg.exe", $"export \"{key}\" \"{file}\" /y", 15_000, ct: ct);
+            return res.ExitCode == 0 && File.Exists(file) && new FileInfo(file).Length > 0 ? file : null;
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     public static bool TryDeleteUninstallKey(string registryKeyPath, out string error)

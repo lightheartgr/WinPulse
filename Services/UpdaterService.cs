@@ -34,7 +34,7 @@ public static class UpdaterService
                         "winget",
                         $"upgrade --id \"{item.Id}\" --exact --accept-source-agreements --accept-package-agreements --disable-interactivity" +
                         (item.IsUnknownVersion ? " --include-unknown" : ""),
-                        timeoutMs: 300_000,
+                        timeoutMs: ProcessRunner.InstallTimeoutMs,
                         onLine: onLog,
                         ct: ct),
 
@@ -43,21 +43,21 @@ public static class UpdaterService
                     PackageSource.Npm => await ProcessRunner.RunAsync(
                         "npm",
                         $"install -g \"{item.Id}@latest\"",
-                        timeoutMs: 180_000,
+                        timeoutMs: ProcessRunner.InstallTimeoutMs,
                         onLine: onLog,
                         ct: ct),
 
                     PackageSource.Pip => await ProcessRunner.RunAsync(
                         "pip",
                         $"install --upgrade \"{item.Id}\"",
-                        timeoutMs: 180_000,
+                        timeoutMs: ProcessRunner.InstallTimeoutMs,
                         onLine: onLog,
                         ct: ct),
 
                     PackageSource.Cargo => await ProcessRunner.RunAsync(
                         "cargo",
                         $"install-update \"{item.Id}\"",
-                        timeoutMs: 300_000,
+                        timeoutMs: ProcessRunner.InstallTimeoutMs,
                         onLine: onLog,
                         ct: ct),
 
@@ -106,7 +106,7 @@ public static class UpdaterService
             return new CommandResult(code, "", "");
         }
 
-        return await ProcessRunner.RunAsync("choco", $"upgrade {id} -y", timeoutMs: 300_000, onLine: onLog, ct: ct);
+        return await ProcessRunner.RunAsync("choco", $"upgrade {id} -y", timeoutMs: ProcessRunner.InstallTimeoutMs, onLine: onLog, ct: ct);
     }
 
     public static async Task<bool> PinWinGetPackageAsync(string id, Action<string>? onLog = null)
@@ -194,7 +194,7 @@ public static class UpdaterService
                         var res = await ProcessRunner.RunAsync(
                             "winget",
                             $"upgrade --id \"{id}\" --exact --include-unknown --accept-source-agreements --accept-package-agreements --disable-interactivity",
-                            timeoutMs: 240_000,
+                            timeoutMs: ProcessRunner.InstallTimeoutMs,
                             onLine: onLog,
                             ct: ct);
                         if (res.ExitCode == 0) success++;
@@ -209,18 +209,36 @@ public static class UpdaterService
                     int failed = 0;
                     foreach (var regPath in diag.TargetIds)
                     {
+                        // Never delete a key that could not be backed up first
+                        var backup = await RegistryScannerService.BackupUninstallKeyAsync(regPath, ct);
+                        if (backup is null)
+                        {
+                            failed++;
+                            onLog?.Invoke(Loc.T(
+                                $"✗ {regPath}: απέτυχε το αντίγραφο ασφαλείας, η εγγραφή δεν διαγράφηκε.",
+                                $"✗ {regPath}: backup failed, entry was not deleted."));
+                            continue;
+                        }
+
                         if (RegistryScannerService.TryDeleteUninstallKey(regPath, out var err))
                         {
                             removed++;
-                            onLog?.Invoke($"✓ Διαγράφηκε ορφανή εγγραφή: {regPath}");
+                            onLog?.Invoke(Loc.T(
+                                $"✓ Διαγράφηκε ορφανή εγγραφή: {regPath}\n  Αντίγραφο (διπλό κλικ για επαναφορά): {backup}",
+                                $"✓ Deleted orphaned entry: {regPath}\n  Backup (double-click to restore): {backup}"));
                         }
                         else
                         {
                             failed++;
+                            try { File.Delete(backup); } catch { } // nothing was deleted, so nothing to restore
                             onLog?.Invoke($"✗ {regPath}: {err}");
                         }
                     }
-                    diag.Status = failed == 0 ? $"Καθαρίστηκαν {removed} ✓" : $"Καθαρίστηκαν {removed} (χρειάζεται Admin για {failed})";
+                    diag.Status = failed == 0
+                        ? Loc.T($"Καθαρίστηκαν {removed} ✓", $"Cleaned {removed} ✓")
+                        : ProcessRunner.IsAdministrator()
+                            ? Loc.T($"Καθαρίστηκαν {removed}, απέτυχαν {failed} (δείτε Logs)", $"Cleaned {removed}, {failed} failed (see Logs)")
+                            : Loc.T($"Καθαρίστηκαν {removed} (χρειάζεται Admin για {failed})", $"Cleaned {removed} ({failed} need Admin)");
                     return removed > 0;
                 }
 

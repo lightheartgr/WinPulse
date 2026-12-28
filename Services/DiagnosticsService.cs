@@ -197,8 +197,8 @@ public static class DiagnosticsService
                     $"Εφαρμογές των οποίων ο φάκελος και ο uninstaller δεν υπάρχουν πλέον: {orphanNames}.",
                     $"Entries whose install folder and uninstaller no longer exist: {orphanNames}."),
                 Recommendation = Loc.T(
-                    "Καθαρισμός των σπασμένων εγγραφών από το Registry.",
-                    "Clean broken entries from the Registry."),
+                    "Καθαρισμός των σπασμένων εγγραφών από το Registry (κρατιέται αντίγραφο .reg για επαναφορά).",
+                    "Clean broken entries from the Registry (a .reg backup is kept so you can restore them)."),
                 Severity = DiagnosticSeverity.Warning,
                 FixKind = DiagnosticFixKind.CleanOrphanedRegistry,
                 ActionLabel = Loc.T("Καθαρισμός Ορφανών", "Clean Orphans"),

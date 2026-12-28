@@ -390,14 +390,36 @@ public partial class MainWindow : Window
     private async void BtnRunUpdates_Click(object sender, RoutedEventArgs e)
     {
         if (_isBusy) return;
-        var selected = _allUpdates.Where(u => u.IsSelected).ToList();
+        // Only what the current filter shows: never update an item the user cannot see
+        var visible = UpdatesList.ItemsSource as IEnumerable<UpdateItem> ?? _allUpdates;
+        var selected = visible.Where(u => u.IsSelected).ToList();
+        int hiddenSelected = _allUpdates.Count(u => u.IsSelected) - selected.Count;
+        var hiddenNote = hiddenSelected > 0
+            ? Loc.T(
+                $"\n\nΕπιλεγμένες που κρύβει το φίλτρο και δεν θα ενημερωθούν: {hiddenSelected}",
+                $"\n\nSelected but hidden by the filter, will not be updated: {hiddenSelected}")
+            : "";
+
         if (selected.Count == 0)
         {
             System.Windows.MessageBox.Show(
-                Loc.T("Δεν έχεις επιλέξει καμία ενημέρωση.", "No updates selected."),
+                Loc.T("Δεν έχεις επιλέξει καμία ενημέρωση.", "No updates selected.") + hiddenNote,
                 "WinPulse", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
+
+        var names = "\n• " + string.Join("\n• ", selected.Take(8).Select(u => $"[{u.SourceBadge}] {u.Name}"));
+        if (selected.Count > 8)
+            names += Loc.T($"\n...και {selected.Count - 8} ακόμα", $"\n...and {selected.Count - 8} more");
+
+        var confirm = System.Windows.MessageBox.Show(
+            Loc.T($"Πακέτα που θα ενημερωθούν ({selected.Count}):", $"Packages to update ({selected.Count}):") +
+            names + hiddenNote + Loc.T("\n\nΣυνέχεια;", "\n\nContinue?"),
+            Loc.T("Επιβεβαίωση Ενημέρωσης", "Confirm Update"),
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Question);
+
+        if (confirm != MessageBoxResult.Yes) return;
 
         LogDrawer.Visibility = Visibility.Visible;
         SetBusy(true, Loc.T($"Ενημέρωση {selected.Count} πακέτων...", $"Updating {selected.Count} packages..."), indeterminate: false);
@@ -484,7 +506,7 @@ public partial class MainWindow : Window
             var res = await ProcessRunner.RunAsync(
                 "winget",
                 $"upgrade --id \"{best.Id}\" --exact --accept-source-agreements --accept-package-agreements --disable-interactivity",
-                timeoutMs: 240_000,
+                timeoutMs: ProcessRunner.InstallTimeoutMs,
                 onLine: AppendLog);
             SetBusy(false, res.ExitCode == 0
                 ? Loc.T($"Ολοκληρώθηκε το {best.Id} ✓", $"Completed {best.Id} ✓")
@@ -811,8 +833,8 @@ public partial class MainWindow : Window
         SetBusy(true, Loc.T("Επαναφορά εφαρμογών από backup...", "Restoring apps from backup..."));
         var res = await ProcessRunner.RunAsync(
             "winget",
-            $"import -i \"{dlg.FileName}\" --accept-source-agreements --accept-package-agreements --ignore-unavailable",
-            timeoutMs: 600_000,
+            $"import -i \"{dlg.FileName}\" --accept-source-agreements --accept-package-agreements --ignore-unavailable --disable-interactivity",
+            timeoutMs: Timeout.Infinite, // installs every app in the backup, so no fixed limit fits
             onLine: AppendLog);
 
         SetBusy(false, res.ExitCode == 0

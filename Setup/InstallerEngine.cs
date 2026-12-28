@@ -12,6 +12,9 @@ public static class InstallerEngine
     public const string AppVersion = "1.3.1";
     public const string UninstallRegKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\WinPulse";
     public const string WeeklyTaskName = "WinPulseWeeklyCheck";
+    private const string PayloadResourceName = "WinPulseSetup.payload.zip";
+    private const string UninstallPs1Name = "Uninstall-WinPulse.ps1";
+    private const string UninstallCmdName = "Uninstall.cmd";
 
     public static string DefaultInstallDir =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", AppName);
@@ -51,7 +54,7 @@ public static class InstallerEngine
         await Task.Run(() =>
         {
             var asm = Assembly.GetExecutingAssembly();
-            using var stream = asm.GetManifestResourceStream("WinPulseSetup.payload.zip")
+            using var stream = asm.GetManifestResourceStream(PayloadResourceName)
                 ?? throw new InvalidOperationException(T("Δεν βρέθηκε το πακέτο αρχείων (payload.zip).", "Embedded payload.zip not found."));
 
             using var archive = new ZipArchive(stream, ZipArchiveMode.Read);
@@ -95,7 +98,10 @@ public static class InstallerEngine
         onProgress?.Invoke(100, T("Η εγκατάσταση ολοκληρώθηκε επιτυχώς!", "Installation completed successfully!"));
     }
 
-    public static async Task UninstallAsync(string installDir)
+    /// <summary>
+    /// Removes WinPulse. Returns false if the install folder is still there because it holds files Setup did not create.
+    /// </summary>
+    public static async Task<bool> UninstallAsync(string installDir)
     {
         StopRunningWinPulse();
 
@@ -113,19 +119,62 @@ public static class InstallerEngine
         }
         catch { }
 
-        // Remove installation directory
-        try
-        {
-            if (Directory.Exists(installDir))
-                Directory.Delete(installDir, recursive: true);
-        }
-        catch { }
+        return RemoveOwnedFiles(installDir);
+    }
+
+    /// <summary>
+    /// Relative paths of every file Setup writes into the install folder.
+    /// </summary>
+    private static List<string> GetOwnedFiles()
+    {
+        var files = new List<string> { UninstallPs1Name, UninstallCmdName };
+
+        using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(PayloadResourceName);
+        if (stream is null) return files;
+
+        using var archive = new ZipArchive(stream, ZipArchiveMode.Read);
+        files.AddRange(archive.Entries
+            .Where(e => !string.IsNullOrEmpty(e.Name))
+            .Select(e => e.FullName.Replace('/', '\\')));
+        return files;
+    }
+
+    private static List<string> GetOwnedSubDirs(IEnumerable<string> ownedFiles) => ownedFiles
+        .Select(f => Path.GetDirectoryName(f) ?? string.Empty)
+        .Where(d => d.Length > 0)
+        .Distinct(StringComparer.OrdinalIgnoreCase)
+        .OrderByDescending(d => d.Length)
+        .ToList();
+
+    /// <summary>
+    /// Deletes only what Setup created. The user can install into any existing folder,
+    /// so the folder itself must never be deleted recursively.
+    /// </summary>
+    private static bool RemoveOwnedFiles(string installDir)
+    {
+        var files = GetOwnedFiles();
+        foreach (var file in files)
+            TryDeleteFile(Path.Combine(installDir, file));
+
+        foreach (var subDir in GetOwnedSubDirs(files))
+            TryDeleteEmptyDirectory(Path.Combine(installDir, subDir));
+        TryDeleteEmptyDirectory(installDir);
+
+        return !Directory.Exists(installDir);
     }
 
     private static string WriteUninstallerScript(string installDir)
     {
-        var psPath = Path.Combine(installDir, "Uninstall-WinPulse.ps1");
-        var cmdPath = Path.Combine(installDir, "Uninstall.cmd");
+        var psPath = Path.Combine(installDir, UninstallPs1Name);
+        var cmdPath = Path.Combine(installDir, UninstallCmdName);
+
+        static string PsList(IEnumerable<string> items) =>
+            string.Join(", ", items.Select(i => $"'{i.Replace("'", "''")}'"));
+
+        // Uninstall.cmd is still running at this point, so the delayed cmd.exe below deletes it last
+        var ownedFiles = GetOwnedFiles();
+        var psFiles = PsList(ownedFiles.Where(f => f != UninstallCmdName));
+        var psSubDirs = PsList(GetOwnedSubDirs(ownedFiles));
 
         var psContent = $$"""
             param([switch]$Quiet)
@@ -138,16 +187,33 @@ public static class InstallerEngine
                     [System.Windows.MessageBoxImage]::Question)
                 if ($ans -ne [System.Windows.MessageBoxResult]::Yes) { exit 0 }
             }
-            Get-Process -Name 'WinPulse' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+            $procs = @(Get-Process -Name 'WinPulse' -ErrorAction SilentlyContinue)
+            if ($procs.Count -gt 0) {
+                $procs | Stop-Process -Force -ErrorAction SilentlyContinue
+                $procs | Wait-Process -Timeout 5 -ErrorAction SilentlyContinue
+            }
             schtasks.exe /Delete /TN "{{WeeklyTaskName}}" /F 2>$null | Out-Null
             Remove-Item -Force -ErrorAction SilentlyContinue "{{StartMenuShortcutPath}}"
             Remove-Item -Force -ErrorAction SilentlyContinue "{{DesktopShortcutPath}}"
             Remove-Item -Path "HKCU:\{{UninstallRegKey}}" -Recurse -Force -ErrorAction SilentlyContinue
-            $dir = "{{installDir}}"
-            Start-Process cmd.exe -WindowStyle Hidden -ArgumentList "/c ping 127.0.0.1 -n 2 >nul & rmdir /s /q `"$dir`""
+
+            # Delete only the files Setup created: the folder may also hold the user's own files
+            $dir = $PSScriptRoot
+            foreach ($file in @({{psFiles}})) {
+                Remove-Item -LiteralPath (Join-Path $dir $file) -Force -ErrorAction SilentlyContinue
+            }
+            foreach ($sub in @({{psSubDirs}})) {
+                try { [System.IO.Directory]::Delete((Join-Path $dir $sub)) } catch { }
+            }
+            $left = @(Get-ChildItem -LiteralPath $dir -Force | Where-Object { $_.Name -ne '{{UninstallCmdName}}' })
+
+            # rmdir without /s removes the folder only if it is empty
+            Start-Process cmd.exe -WindowStyle Hidden -WorkingDirectory $env:SystemRoot -ArgumentList "/c ping 127.0.0.1 -n 2 >nul & del /f /q `"$dir\{{UninstallCmdName}}`" & rmdir `"$dir`""
             if (-not $Quiet) {
+                $msg = "Το WinPulse απεγκαταστάθηκε."
+                if ($left.Count -gt 0) { $msg += "`n`nΣτον φάκελο έμειναν αρχεία που δεν ανήκουν στο WinPulse:`n$dir" }
                 [System.Windows.MessageBox]::Show(
-                    "Το WinPulse απεγκαταστάθηκε πλήρως.",
+                    $msg,
                     "WinPulse",
                     [System.Windows.MessageBoxButton]::OK,
                     [System.Windows.MessageBoxImage]::Information) | Out-Null
@@ -220,6 +286,12 @@ public static class InstallerEngine
     private static void TryDeleteFile(string path)
     {
         try { if (File.Exists(path)) File.Delete(path); } catch { }
+    }
+
+    private static void TryDeleteEmptyDirectory(string path)
+    {
+        // Non-recursive on purpose: throws if anything is left inside
+        try { if (Directory.Exists(path)) Directory.Delete(path, recursive: false); } catch { }
     }
 
     private static async Task RunHiddenAsync(string file, string args)

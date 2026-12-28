@@ -519,7 +519,7 @@ public static class EssentialsService
         var res = await ProcessRunner.RunAsync(
             "winget",
             $"install --id \"{item.Id}\" --exact {sourceArg} --accept-source-agreements --accept-package-agreements --disable-interactivity",
-            timeoutMs: 300_000,
+            timeoutMs: ProcessRunner.InstallTimeoutMs,
             onLine: onLog,
             ct: ct);
 
@@ -637,7 +637,7 @@ public static class EssentialsService
         var res = await ProcessRunner.RunAsync(
             "powershell.exe",
             $"-NoProfile -ExecutionPolicy Bypass -File \"{scriptPath}\"",
-            timeoutMs: 300_000,
+            timeoutMs: ProcessRunner.InstallTimeoutMs,
             onLine: onLog,
             ct: ct);
 
@@ -651,7 +651,7 @@ public static class EssentialsService
 
         if (ProcessRunner.IsAdministrator())
         {
-            var res = await ProcessRunner.RunAsync("DISM.exe", args, timeoutMs: 300_000, onLine: onLog, ct: ct);
+            var res = await ProcessRunner.RunAsync("DISM.exe", args, timeoutMs: ProcessRunner.InstallTimeoutMs, onLine: onLog, ct: ct);
             return res.ExitCode == 0 || res.ExitCode == 3010; // 3010 = success, reboot recommended
         }
         else
@@ -735,7 +735,7 @@ public static class EssentialsService
             var res = await ProcessRunner.RunAsync(
                 "powershell.exe",
                 $"-NoProfile -ExecutionPolicy Bypass -File \"{scriptPath}\"",
-                timeoutMs: 600_000,
+                timeoutMs: ProcessRunner.InstallTimeoutMs,
                 onLine: onLog,
                 ct: ct);
             return res.ExitCode == 0;

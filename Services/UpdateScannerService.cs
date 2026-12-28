@@ -221,7 +221,8 @@ public class UpdateScannerService
                         Id = kv.Key,
                         CurrentVersion = current,
                         AvailableVersion = latest,
-                        Source = PackageSource.Npm
+                        Source = PackageSource.Npm,
+                        IsSelected = false // dev tools: a major version jump can break projects, so opt-in
                     });
                 }
             }
@@ -263,7 +264,8 @@ public class UpdateScannerService
                         Id = name,
                         CurrentVersion = ver,
                         AvailableVersion = latest,
-                        Source = PackageSource.Pip
+                        Source = PackageSource.Pip,
+                        IsSelected = false // libraries: upgrading them one by one can break a Python environment, so opt-in
                     });
                 }
             }

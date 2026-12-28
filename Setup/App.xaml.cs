@@ -51,11 +51,13 @@ public partial class App : System.Windows.Application
                 }
             }
 
-            await InstallerEngine.UninstallAsync(dir);
+            bool folderRemoved = await InstallerEngine.UninstallAsync(dir);
             if (!quiet)
             {
                 System.Windows.MessageBox.Show(
-                    "Το WinPulse απεγκαταστάθηκε πλήρως.",
+                    folderRemoved
+                        ? "Το WinPulse απεγκαταστάθηκε πλήρως."
+                        : $"Το WinPulse απεγκαταστάθηκε.\n\nΣτον φάκελο έμειναν άλλα αρχεία:\n{dir}",
                     "WinPulse Setup",
                     MessageBoxButton.OK,
                     MessageBoxImage.Information);

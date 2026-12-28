@@ -9,6 +9,12 @@ public record CommandResult(int ExitCode, string StdOut, string StdErr, bool Tim
 
 public static class ProcessRunner
 {
+    /// <summary>
+    /// Limit for one install/upgrade. A timeout kills the process half-way through the install,
+    /// so this only guards against a hung installer: large downloads on slow lines must fit.
+    /// </summary>
+    public const int InstallTimeoutMs = 2 * 60 * 60 * 1000;
+
     public static bool IsAdministrator()
     {
         try
